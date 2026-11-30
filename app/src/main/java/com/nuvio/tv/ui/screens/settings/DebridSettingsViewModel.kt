@@ -10,13 +10,11 @@ import com.nuvio.tv.core.debrid.DebridDeviceAuthorization
 import com.nuvio.tv.core.debrid.DebridDeviceAuthorizationTokenResult
 import com.nuvio.tv.core.debrid.DebridProviderCapability
 import com.nuvio.tv.core.debrid.DebridProviders
-import com.nuvio.tv.core.debrid.DebridStreamFormatter
 import com.nuvio.tv.core.debrid.supports
 import com.nuvio.tv.core.qr.QrCodeGenerator
 import com.nuvio.tv.core.server.DebridFormatterConfigServer
 import com.nuvio.tv.core.server.DebridFormatterSettings
 import com.nuvio.tv.core.server.DeviceIpAddress
-import com.nuvio.tv.core.usenet.StreamFormatterPreview
 import com.nuvio.tv.core.util.readAppLogoBytes
 import com.nuvio.tv.data.local.DebridSettingsDataStore
 import com.nuvio.tv.data.remote.dto.PremiumizeDeviceTokenDto
@@ -50,9 +48,7 @@ class DebridSettingsViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val dataStore: DebridSettingsDataStore,
     private val torboxApi: TorboxApi,
-    private val premiumizeApi: PremiumizeApi,
-    /** Renders the editor's preview with the same formatter results use. */
-    private val streamFormatter: DebridStreamFormatter
+    private val premiumizeApi: PremiumizeApi
 ) : ViewModel() {
     private var formatterServer: DebridFormatterConfigServer? = null
     private val logoBytes: ByteArray? by lazy { context.readAppLogoBytes() }
@@ -122,8 +118,7 @@ class DebridSettingsViewModel @Inject constructor(
                 }
             },
             context = context,
-            logoProvider = { logoBytes },
-            previewRenderer = { name, description -> StreamFormatterPreview.render(streamFormatter, name, description) }
+            logoProvider = { logoBytes }
         )
         val server = formatterServer
         if (server == null) {
@@ -154,6 +149,10 @@ class DebridSettingsViewModel @Inject constructor(
 
     fun resetFormatterTemplates() {
         update { dataStore.resetStreamTemplates() }
+    }
+
+    fun setFormatServerResults(enabled: Boolean) {
+        update { dataStore.setFormatServerResults(enabled) }
     }
 
     fun setInstantPlaybackPreparationEnabled(enabled: Boolean) {
@@ -396,6 +395,7 @@ data class DebridSettingsUiState(
     val streamPreferences: DebridStreamPreferences = DebridStreamPreferences(),
     val streamNameTemplate: String = "",
     val streamDescriptionTemplate: String = "",
+    val formatServerResults: Boolean = false,
     val isFormatterQrModeActive: Boolean = false,
     val formatterQrCodeBitmap: Bitmap? = null,
     val formatterServerUrl: String? = null,
@@ -461,7 +461,8 @@ data class DebridSettingsUiState(
         streamCodecFilter = settings.streamCodecFilter,
         streamPreferences = settings.streamPreferences,
         streamNameTemplate = settings.streamNameTemplate,
-        streamDescriptionTemplate = settings.streamDescriptionTemplate
+        streamDescriptionTemplate = settings.streamDescriptionTemplate,
+        formatServerResults = settings.formatServerResults
     )
 }
 

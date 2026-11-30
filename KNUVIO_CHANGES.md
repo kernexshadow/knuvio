@@ -15,6 +15,8 @@ conflict. **Upstream files that knuvio edits** are the ones to watch:
 | `ui/screens/settings/UpdateChannelSettings.kt` (one line) | [K-12](#k-12-embedded-art-profile-and-compilation-status) |
 | Usenet result, stream ranking and formatter files listed in K-13 and K-14 | [K-13](#k-13-usenet-result-details-upstream-pr-4821), [K-14](#k-14-template-formatting-for-usenet-results-upstream-pr-4823) |
 | Player chapter files listed in K-15 | [K-15](#k-15-keep-chapters-with-play-next-episode-upstream-pr-4824) |
+| Usenet sorting, ranking and phone preview files | K-16 |
+| Player screen, AutoSync preferences, status and settings | K-17 |
 
 Upstream status: **knuvio only** = not meant for upstream; **upstream PR #N** = proposed; **in upstream since X** = the change
 can be dropped from knuvio after merging X.
@@ -159,20 +161,15 @@ an exception to merging only release tags. The next upstream release tag contain
 
 ## K-14 Template formatting for Usenet results (upstream PR #4823)
 
-- **Why:** let built-in Usenet results use the same name and description templates as Debrid results, and see a
-  template's result while typing it.
-- **What:** [NuvioMedia/NuvioTV#4823](https://github.com/NuvioMedia/NuvioTV/pull/4823) by kernexshadow (head
-  `952754769`), stacked on #4821 (now merged upstream), cherry-picked unchanged: built-in Usenet results can optionally be formatted with the
-  Debrid templates, and the formatter page previews templates as they are typed, with a detailed preset.
-- **Files:** new `core/usenet/{StreamFormatterPreview,UsenetResultValues}.kt` and tests. Upstream files edited:
-  `BUILT_IN_USENET.md`, `core/debrid/DebridStreamFormatter{,Defaults}.kt`, `core/server/DebridFormatter{ConfigServer,
-  WebPage}.kt`, `core/usenet/{BuiltInUsenetService,UsenetSources}.kt`, `data/repository/StreamRepositoryImpl.kt`,
-  `ui/screens/settings/{DebridSettingsScreen,DebridSettingsViewModel,UsenetSourcesCard}.kt`, `res/values/strings.xml`.
-- **Commits:** the cherry-picks of `7b6202f35`, `952754769` (the PR's first three commits are K-13).
-- **Remove:** revert those two commits.
-- **Upstream status:** upstream PR #4823 (open).
-- **Watch:** cherry-pick new commits of the PR (`git rev-list --reverse --no-merges 952754769..<new head> ^upstream/dev`);
-  commits that come from #4821 belong to K-13.
+- **Why:** users with built-in Usenet or media servers can customise their result text with the same templates as Debrid users.
+- **What:** built-in Usenet and media servers have separate opt-in switches. Plex, Jellyfin, Emby and Silo supply
+  stream details alongside the file name. The web editor offers a Detailed Preset and is available without a Debrid account.
+- **Files:** `core/usenet`, `core/debrid`, the formatter web editor and config server, `data/mediaserver` providers,
+  Debrid preferences, stream repository, settings screens, string resources, tests and `BUILT_IN_USENET.md`.
+- **Commits:** replaced the earlier import through `952754769`, including its live preview, with the revised series
+  `6774a62e1`, `5faa3f23e`, `d07346871`.
+- **Upstream status:** [#4823](https://github.com/NuvioMedia/NuvioTV/pull/4823) is open at `d07346871`.
+- **Remove:** reverse the upstream diff from `3c14893c1` to `d07346871` to remove the feature. Retire this entry once a release includes it.
 
 ## K-15 Keep chapters with Play Next Episode (upstream PR #4824)
 
@@ -188,3 +185,24 @@ an exception to merging only release tags. The next upstream release tag contain
 - **Remove:** revert that commit.
 - **Upstream status:** upstream PR #4824 (open).
 - **Watch:** cherry-pick new commits of the PR (`git rev-list --reverse --no-merges 3feea816d..<new head> ^upstream/dev`).
+
+## K-16 Usenet result ordering (upstream PR #4926)
+
+- **Why:** equal-priority indexers should contribute results in size order. A byte-level difference between two
+  results with the same displayed size should allow the next sorting key to decide.
+- **What:** Best resolution first sorts by resolution, displayed size and numeric indexer priority. The phone preview
+  uses the same size precision. Indexer list order still decides which duplicate is kept.
+- **Files:** `core/usenet/NewznabProtocol.kt`, `core/streams/StreamRanking.kt`, the Usenet ranking and configuration
+  under `core/server`, and their tests.
+- **Upstream status:** [#4926](https://github.com/NuvioMedia/NuvioTV/pull/4926) merged into dev at `21c0e2475`.
+- **Remove:** reverse the patch from `a0887f347` or retire this entry once a release includes it.
+
+## K-17 On-screen AutoSync status (upstream PR #4929)
+
+- **Why:** users can see the outcome of subtitle synchronisation during playback without opening the subtitle panel.
+- **What:** an opt-in player overlay shows progress and results, with transparency and dot-only settings.
+  After the first success, short rechecks stay quiet.
+- **Files:** `PlayerScreen.kt`, `player/autosync/AutoSync{Preferences,StatusOsd,SyncedLabel}.kt`,
+  `AutoSyncSettingsItems.kt`, and English and Portuguese (Portugal) strings.
+- **Upstream status:** [#4929](https://github.com/NuvioMedia/NuvioTV/pull/4929) is open at `7aae14522`.
+- **Remove:** reverse the upstream diff from `21c0e2475` to `7aae14522` or retire this entry once a release includes it.
