@@ -16,6 +16,7 @@ conflict. **Upstream files that knuvio edits** are the ones to watch:
 | Usenet result, stream ranking and formatter files listed in K-13 and K-14 | [K-13](#k-13-usenet-result-details-upstream-pr-4821), [K-14](#k-14-template-formatting-for-usenet-results-upstream-pr-4823) |
 | Player chapter files listed in K-15 | [K-15](#k-15-keep-chapters-with-play-next-episode-upstream-pr-4824) |
 | Usenet sorting, ranking and phone preview files | K-16 |
+| `core/usenet/{BuiltInUsenetService,NewznabProtocol}.kt`, `data/remote/api/TmdbApi.kt` | K-19, K-20 |
 | Player screen, AutoSync preferences, status and settings | K-17 |
 | `MainActivity.kt`, `ui/navigation/{NuvioNavHost,Screen}.kt`, `values/strings.xml` | K-17, K-18 |
 
@@ -233,3 +234,32 @@ an exception to merging only release tags. The next upstream release tag contain
 - **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges 54c41a3ef..<new head> ^upstream/dev`).
   Expect conflicts in `NuvioNavHost.kt`, `Screen.kt` and `values/strings.xml`, where knuvio also carries K-17
   strings. The calendar-sync contract test only guards JSON column names, not the deployed RPCs.
+
+## K-19 Another series of the same name in Usenet results (upstream PR #4883)
+
+- **Why:** when an ID search finds nothing, an episode is searched by title, which also returns other series of
+  that name and releases whose episode is named like the series. Indexers also file one series under another's ID.
+- **What:** [NuvioMedia/NuvioTV#4883](https://github.com/NuvioMedia/NuvioTV/pull/4883) (`e9764e9d3`),
+  cherry-picked unchanged. A series' results whose name gives only years more than one away from its first air
+  year or the searched season's are dropped, and so are another country's tags when TMDB knows a series of that
+  name. Bare names go to a far better-known older namesake once one result names the newer series with its year
+  or country. A series title that only follows the episode number no longer matches.
+- **Files:** `core/usenet/{BuiltInUsenetService,NewznabProtocol}.kt`, `data/remote/api/TmdbApi.kt` and their tests.
+- **Commits:** `9294349eb` onto `3e054822a` (1.2.0-beta.4+k.3), without conflicts.
+- **Upstream status:** merged into dev at `0689d764f`; retire this entry once a release includes it.
+- **Remove:** revert `9294349eb` (revert K-20 first).
+
+## K-20 Longer names than a one-word series title (upstream PR #4957)
+
+- **Why:** for a one-word series title, a title search returns every series whose name ends with that word, and
+  the title check accepted any words before it. A one-word series listed dozens of other series' releases of the
+  same episode number, some at 2160p.
+- **What:** [NuvioMedia/NuvioTV#4957](https://github.com/NuvioMedia/NuvioTV/pull/4957) (`d7f4eaad7`),
+  cherry-picked unchanged. A one-word series title takes at most one word before it, never an article. Numbers
+  such as an upload's part count are not words of the name. A release of another series with a single word before
+  the title still matches.
+- **Files:** `core/usenet/NewznabProtocol.kt` and its test.
+- **Commits:** `cbbe101a4`, on top of K-19, without conflicts.
+- **Upstream status:** upstream PR #4957 (open).
+- **Remove:** revert `cbbe101a4`.
+- **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges d7f4eaad7..<new head> ^upstream/dev`).
