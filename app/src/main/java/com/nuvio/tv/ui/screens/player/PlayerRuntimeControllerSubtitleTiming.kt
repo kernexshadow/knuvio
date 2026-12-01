@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.nuvio.tv.core.network.IPv4FirstDns
+import android.widget.Toast
+import com.nuvio.tv.core.player.SubtitleArchiveException
 import com.nuvio.tv.core.player.SubtitleDownloadBody
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
@@ -234,6 +236,8 @@ internal suspend fun PlayerRuntimeController.downloadSubtitleBody(
                 return@withContext executeSubtitleDownload(url, languageHint, headers)
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: SubtitleArchiveException) {
+                throw e
             } catch (e: Exception) {
                 lastError = e
                 if (attempt < SUBTITLE_DOWNLOAD_MAX_ATTEMPTS - 1) {
@@ -243,6 +247,16 @@ internal suspend fun PlayerRuntimeController.downloadSubtitleBody(
         }
         throw lastError ?: IllegalStateException("Subtitle download failed")
     }
+
+/** Tells the viewer why an archived subtitle stays blank. Other subtitle download failures are only logged. */
+internal fun PlayerRuntimeController.showSubtitleArchiveError(error: SubtitleArchiveException) {
+    val message = if (error.reason == SubtitleArchiveException.Reason.UNSUPPORTED_FORMAT) {
+        R.string.subtitle_archive_unsupported
+    } else {
+        R.string.subtitle_archive_unreadable
+    }
+    Toast.makeText(context, context.getString(message), Toast.LENGTH_LONG).show()
+}
 
 // Request control headers, never copied to a subtitle request from the stream or the subtitle.
 private val SUBTITLE_REQUEST_EXCLUDED_HEADERS = setOf("range", "host", "connection", "transfer-encoding")

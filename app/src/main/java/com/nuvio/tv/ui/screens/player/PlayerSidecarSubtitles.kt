@@ -15,6 +15,7 @@ import androidx.media3.extractor.text.DefaultSubtitleParserFactory
 import androidx.media3.extractor.text.SubtitleParser
 import androidx.media3.ui.SubtitleView
 import com.nuvio.tv.R
+import com.nuvio.tv.core.player.SubtitleArchiveException
 import com.nuvio.tv.domain.model.Subtitle
 import com.nuvio.tv.ui.screens.player.autosync.AutoSyncLibassSubtitles
 import com.nuvio.tv.ui.screens.player.autosync.AutoSyncSyncedSubtitle
@@ -189,6 +190,7 @@ internal fun PlayerRuntimeController.startSidecarAddonSubtitle(
                 "Sidecar subtitle failed id=${subtitle.id}: ${e.message} " +
                     "(buffer preserved; no media reload)"
             )
+            if (e is SubtitleArchiveException) showSubtitleArchiveError(e)
             activeSidecarSubtitleKey = null
             activeSidecarGeneration = 0L
             sidecarTimedCues = emptyList()

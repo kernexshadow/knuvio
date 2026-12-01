@@ -19,7 +19,7 @@ conflict. **Upstream files that knuvio edits** are the ones to watch:
 | `core/usenet/{BuiltInUsenetService,NewznabProtocol}.kt`, `data/remote/api/TmdbApi.kt` | K-19, K-20 |
 | Player screen, AutoSync preferences, status and settings | K-17 |
 | `MainActivity.kt`, `ui/navigation/{NuvioNavHost,Screen}.kt`, `values/strings.xml` | K-17, K-18 |
-| `core/player/SubtitleFileCache.kt`, `PlayerRuntimeControllerSubtitleTiming.kt`, `autosync/{AutoSyncSubtitleHttp,AutomaticSubtitleSync}.kt` | K-21 |
+| `core/player/SubtitleFileCache.kt`, `PlayerRuntimeControllerSubtitleTiming.kt`, `PlayerSidecarSubtitles.kt`, `PlayerRuntimeControllerTrackSelection.kt`, `autosync/{AutoSyncSubtitleHttp,AutomaticSubtitleSync}.kt`, `values{,-pt-rPT}/strings.xml` | K-21 |
 
 Upstream status: **knuvio only** = not meant for upstream; **upstream PR #N** = proposed; **in upstream since X** = the change
 can be dropped from knuvio after merging X.
@@ -269,15 +269,21 @@ an exception to merging only release tags. The next upstream release tag contain
 
 - **Why:** some subtitle addons serve a ZIP holding one subtitle under a subtitle URL and MIME type. The player read
   the archive as text and found no cues, so the subtitle stayed blank and AutoSync had no timings to align.
-- **What:** a downloaded subtitle is recognised by its signature. A ZIP is extracted in memory when it holds exactly
-  one `srt`, `vtt`, `ass`, `ssa`, `ttml` or `dfxp` file; other files and macOS metadata are skipped. The archive and
-  its expanded content are capped at 8 MB, and AutoSync keeps its 4 MB cap on the subtitle. The player, AutoSync,
-  audio sync and the external-player cache share this reader. RAR and 7z archives, and ZIPs with no subtitle or with
-  several, fail with an explicit error instead of an empty subtitle.
+- **What:** a downloaded subtitle is recognised by its signature and a ZIP is extracted in memory. Other files and
+  macOS metadata are skipped. When several `srt`, `vtt`, `ass`, `ssa`, `ttml` or `dfxp` files remain, the largest is
+  used (the first of equal ones), so forced-only files lose to full ones and every caller picks the same file;
+  AutoSync then aligns a subtitle made for another release. The archive and its expanded content are capped at
+  8 MB, and AutoSync keeps its 4 MB cap on the subtitle. The player, AutoSync, audio sync and the external-player
+  cache share this reader. RAR and 7z archives, ZIPs without a readable subtitle and oversized ZIPs raise
+  `SubtitleArchiveException`: the player shows a toast instead of a silently blank subtitle, skips its download
+  retries, and mpv no longer falls back to the archive URL.
 - **Files:** new `core/player/SubtitleDownloadBody.kt`; edited `core/player/SubtitleFileCache.kt`,
-  `ui/screens/player/PlayerRuntimeControllerSubtitleTiming.kt`,
-  `ui/screens/player/autosync/{AutoSyncSubtitleHttp,AutomaticSubtitleSync}.kt` and `AutoSyncSubtitleHttpTest.kt`.
+  `ui/screens/player/{PlayerRuntimeControllerSubtitleTiming,PlayerSidecarSubtitles,PlayerRuntimeControllerTrackSelection}.kt`,
+  `ui/screens/player/autosync/{AutoSyncSubtitleHttp,AutomaticSubtitleSync}.kt`, `AutoSyncSubtitleHttpTest.kt`, and
+  two English and Portuguese (Portugal) strings.
 - **Tested:** a real single-subtitle ZIP (Windows-1252 SRT) gave 0 cues before and 1296 cues after, in both the
-  player parser and AutoSync, identical to the extracted file.
+  player parser and AutoSync, identical to the extracted file. One movie's 25 results from a Portuguese subtitle
+  addon on 2026-12-01: 3 plain SRT, 22 ZIP, no RAR. Of the ZIPs, 13 hold one subtitle and 9 several; three of those
+  look like CD1/CD2 halves only, where the largest is still just the first half.
 - **Upstream status:** knuvio only for now. Upstream `dev` also reads these archives as text (checked 2026-12-01).
-- **Remove:** revert the K-21 commit.
+- **Remove:** revert the two K-21 commits.

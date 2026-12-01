@@ -3053,6 +3053,8 @@
     <string name="subtitle_timing_load_lines_failed">Falha ao carregar as linhas de legendas.</string>
     <string name="subtitle_download_failed_http">A transferência de legendas falhou (HTTP %1$d)</string>
     <string name="subtitle_download_empty_content">A transferência de legendas devolveu conteúdo vazio.</string>
+    <string name="subtitle_archive_unsupported">Esta legenda vem num arquivo RAR ou 7z, que não é possível abrir. Escolhe outra legenda.</string>
+    <string name="subtitle_archive_unreadable">Não foi possível ler nenhuma legenda neste arquivo. Escolhe outra legenda.</string>
 
     <!-- Collection import errors -->
     <string name="collections_import_error_empty_input">Entrada vazia</string>

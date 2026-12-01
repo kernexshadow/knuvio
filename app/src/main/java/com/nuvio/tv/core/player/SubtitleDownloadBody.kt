@@ -6,9 +6,15 @@ import okio.ByteString.Companion.decodeHex
 import java.io.IOException
 import java.util.zip.ZipInputStream
 
+/** A subtitle archive that gives no usable subtitle. Downloading it again gives the same result. */
+internal class SubtitleArchiveException(val reason: Reason, message: String) : IOException(message) {
+    enum class Reason { UNSUPPORTED_FORMAT, NO_SUBTITLE, TOO_LARGE }
+}
+
 /**
- * Reads a downloaded subtitle as text. Some addons serve a ZIP holding a single subtitle under a subtitle
- * URL and MIME type, so the body is recognised by its signature and the subtitle is extracted in memory.
+ * Reads a downloaded subtitle as text. Some addons serve a ZIP under a subtitle URL and MIME type, so the body is
+ * recognised by its signature and the subtitle is extracted in memory. When the ZIP holds several subtitles, the
+ * largest is used: forced-only files are small, and AutoSync can align one made for another release.
  */
 internal object SubtitleDownloadBody {
     private val zipHeader = "504b0304".decodeHex()
@@ -21,12 +27,13 @@ internal object SubtitleDownloadBody {
     fun decode(body: ResponseBody, languageHint: String?, maxBytes: Int? = null): String {
         val source = body.source()
         if (unsupportedArchiveHeaders.any { source.rangeEquals(0, it) }) {
-            throw IOException("Subtitle is in an unsupported archive format (RAR or 7z)")
+            throw SubtitleArchiveException(SubtitleArchiveException.Reason.UNSUPPORTED_FORMAT, "Subtitle is in a RAR or 7z archive")
         }
         val zipped = source.rangeEquals(0, zipHeader) || source.rangeEquals(0, emptyZipHeader)
         val archiveLimit = minOf(maxBytes ?: MAX_ARCHIVE_BYTES, MAX_ARCHIVE_BYTES)
         val limit = if (zipped) archiveLimit else maxBytes
         if (limit != null && source.request(limit.toLong() + 1)) {
+            if (zipped) tooLarge("Subtitle ZIP exceeds $limit bytes")
             throw IOException("Subtitle response exceeded $limit bytes")
         }
         val bytes = body.bytes()
@@ -43,26 +50,37 @@ internal object SubtitleDownloadBody {
         ZipInputStream(archive.inputStream(), Charsets.ISO_8859_1).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
-                if (++entries > MAX_ARCHIVE_ENTRIES) throw IOException("Too many entries in subtitle ZIP")
-                val path = entry.name.replace('\\', '/')
-                val isSubtitle = !entry.isDirectory && !path.substringAfterLast('/').startsWith("._") &&
-                    "__MACOSX" !in path.split('/') && path.substringAfterLast('.', "").lowercase() in textExtensions
-                if (isSubtitle && subtitle != null) throw IOException("Multiple subtitles in ZIP")
-                val output = if (isSubtitle) Buffer() else null
+                if (++entries > MAX_ARCHIVE_ENTRIES) tooLarge("Too many entries in subtitle ZIP")
+                val output = if (isSubtitleEntry(entry.name, entry.isDirectory)) Buffer() else null
                 // Reading skipped entries explicitly also bounds work spent inflating attachments.
                 while (true) {
                     val count = zip.read(chunk)
                     if (count < 0) break
                     expandedBytes += count
-                    if (expandedBytes > MAX_ARCHIVE_BYTES) throw IOException("Subtitle ZIP exceeds expansion limit")
+                    if (expandedBytes > MAX_ARCHIVE_BYTES) tooLarge("Subtitle ZIP exceeds expansion limit")
                     if (output != null) {
-                        if (output.size + count > limit) throw IOException("Subtitle exceeds $limit bytes")
+                        if (output.size + count > limit) tooLarge("Subtitle in ZIP exceeds $limit bytes")
                         output.write(chunk, 0, count)
                     }
                 }
-                if (output != null) subtitle = output.readByteArray()
+                // Equal sizes keep the first, so every caller picks the same file.
+                if (output != null && output.size > (subtitle?.size ?: -1)) subtitle = output.readByteArray()
             }
         }
-        return subtitle ?: throw IOException("No supported subtitle in ZIP")
+        return subtitle ?: throw SubtitleArchiveException(
+            SubtitleArchiveException.Reason.NO_SUBTITLE,
+            "No supported subtitle in ZIP"
+        )
     }
+
+    private fun isSubtitleEntry(name: String, isDirectory: Boolean): Boolean {
+        if (isDirectory) return false
+        val path = name.replace('\\', '/')
+        val fileName = path.substringAfterLast('/')
+        if (fileName.startsWith("._") || "__MACOSX" in path.split('/')) return false
+        return fileName.substringAfterLast('.', "").lowercase() in textExtensions
+    }
+
+    private fun tooLarge(message: String): Nothing =
+        throw SubtitleArchiveException(SubtitleArchiveException.Reason.TOO_LARGE, message)
 }

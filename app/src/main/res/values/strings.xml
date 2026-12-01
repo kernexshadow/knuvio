@@ -3106,6 +3106,8 @@
     <string name="subtitle_timing_load_lines_failed">Failed to load subtitle lines.</string>
     <string name="subtitle_download_failed_http">Subtitle download failed (HTTP %1$d)</string>
     <string name="subtitle_download_empty_content">Subtitle download returned empty content.</string>
+    <string name="subtitle_archive_unsupported">This subtitle comes in a RAR or 7z archive, which cannot be opened. Choose another subtitle.</string>
+    <string name="subtitle_archive_unreadable">No readable subtitle was found in this archive. Choose another subtitle.</string>
 
     <!-- Collection import errors -->
     <string name="collections_import_error_empty_input">Empty input</string>
