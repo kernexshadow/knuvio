@@ -17,6 +17,7 @@ conflict. **Upstream files that knuvio edits** are the ones to watch:
 | Player chapter files listed in K-15 | [K-15](#k-15-keep-chapters-with-play-next-episode-upstream-pr-4824) |
 | Usenet sorting, ranking and phone preview files | K-16 |
 | Player screen, AutoSync preferences, status and settings | K-17 |
+| `MainActivity.kt`, `ui/navigation/{NuvioNavHost,Screen}.kt`, `values/strings.xml` | K-17, K-18 |
 
 Upstream status: **knuvio only** = not meant for upstream; **upstream PR #N** = proposed; **in upstream since X** = the change
 can be dropped from knuvio after merging X.
@@ -206,3 +207,29 @@ an exception to merging only release tags. The next upstream release tag contain
   `AutoSyncSettingsItems.kt`, and English and Portuguese (Portugal) strings.
 - **Upstream status:** [#4929](https://github.com/NuvioMedia/NuvioTV/pull/4929) is open at `7aae14522`.
 - **Remove:** reverse the upstream diff from `21c0e2475` to `7aae14522` or retire this entry once a release includes it.
+
+## K-18 Episode calendar (upstream PR #4945)
+
+- **Why:** the library shows which shows are followed but not when their next episodes air, so following a series
+  meant opening each one to look for new episodes.
+- **What:** [NuvioMedia/NuvioTV#4945](https://github.com/NuvioMedia/NuvioTV/pull/4945) by tapframe (head
+  `54c41a3ef`), cherry-picked unchanged: a Calendar destination in the sidebar with Month and Agenda views. It
+  follows up to 150 series — watched in the last 90 days first, then library entries — asks the installed meta
+  addons for slim episode schedules and rechecks only series that are due or stale, with a backoff on failures.
+  Up to 60 episodes are kept, from 62 days back, split around today. Snapshots are stored per profile and sync
+  through the `sync_push_calendar_series` / `sync_pull_calendar_series` RPCs; without those functions the calendar
+  stays local and the failure is logged.
+- **Files:** new `core/calendar/**`, `data/local/CalendarStore.kt`, `data/mapper/EpisodeScheduleMapper.kt`,
+  `data/remote/dto/MetaScheduleResponseDto.kt`, `data/remote/supabase/SupabaseCalendarRemoteDataSource.kt`,
+  `ui/screens/calendar/**` and their tests. Upstream files edited: `MainActivity.kt`,
+  `ui/navigation/{NuvioNavHost,Screen}.kt`, `MetaRepository{,Impl}.kt`, `LayoutPreferenceDataStore.kt`,
+  `AccountLocalDataResetService.kt`, `ContinueWatchingSection.kt`, `HomeViewModelContinueWatching.kt`,
+  `ui/util/AirDateUtils.kt`, `values/strings.xml`.
+- **Commits:** the cherry-picks of `9056c26e9`, `67d9b24ea`, `6f35be29a`, `54c41a3ef` onto `537166240`
+  (1.2.0-beta.4+k.2); they applied without conflicts.
+- **Remove:** revert those four commits.
+- **Upstream status:** upstream PR #4945 (open). Its base `3c14893c10` is 21 commits after the `f656d5452` merge,
+  so the next upstream release tag may include it; retire this entry once one does.
+- **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges 54c41a3ef..<new head> ^upstream/dev`).
+  Expect conflicts in `NuvioNavHost.kt`, `Screen.kt` and `values/strings.xml`, where knuvio also carries K-17
+  strings. The calendar-sync contract test only guards JSON column names, not the deployed RPCs.
