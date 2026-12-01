@@ -265,7 +265,7 @@ an exception to merging only release tags. The next upstream release tag contain
 - **Remove:** revert `cbbe101a4`.
 - **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges d7f4eaad7..<new head> ^upstream/dev`).
 
-## K-21 Subtitles delivered as ZIP archives
+## K-21 Subtitles delivered as ZIP archives (upstream PR #4963)
 
 - **Why:** some subtitle addons serve a ZIP holding one subtitle under a subtitle URL and MIME type. The player read
   the archive as text and found no cues, so the subtitle stayed blank and AutoSync had no timings to align.
@@ -285,5 +285,7 @@ an exception to merging only release tags. The next upstream release tag contain
   player parser and AutoSync, identical to the extracted file. One movie's 25 results from a Portuguese subtitle
   addon on 2026-12-01: 3 plain SRT, 22 ZIP, no RAR. Of the ZIPs, 13 hold one subtitle and 9 several; three of those
   look like CD1/CD2 halves only, where the largest is still just the first half.
-- **Upstream status:** knuvio only for now. Upstream `dev` also reads these archives as text (checked 2026-12-01).
+- **Upstream status:** [#4962](https://github.com/NuvioMedia/NuvioTV/issues/4962) /
+  [#4963](https://github.com/NuvioMedia/NuvioTV/pull/4963) (open, head `d10939d8a`) carries the archive reader without the
+  toast and its two strings, which stay knuvio only. When it merges, keep the toast on top of the upstream code.
 - **Remove:** revert the two K-21 commits.
