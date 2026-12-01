@@ -270,22 +270,27 @@ an exception to merging only release tags. The next upstream release tag contain
 - **Why:** some subtitle addons serve a ZIP holding one subtitle under a subtitle URL and MIME type. The player read
   the archive as text and found no cues, so the subtitle stayed blank and AutoSync had no timings to align.
 - **What:** a downloaded subtitle is recognised by its signature and a ZIP is extracted in memory. Other files and
-  macOS metadata are skipped. When several `srt`, `vtt`, `ass`, `ssa`, `ttml` or `dfxp` files remain, the largest is
-  used (the first of equal ones), so forced-only files lose to full ones and every caller picks the same file;
-  AutoSync then aligns a subtitle made for another release. The archive and its expanded content are capped at
+  macOS metadata are skipped. When several `srt`, `vtt`, `ass`, `ssa`, `ttml` or `dfxp` files remain and their names
+  carry episode tags (`S01E02`, `1x02`, `E02`), only the playing episode's count; none means no subtitle rather than
+  another episode's. Otherwise the largest is used (the first of equal ones), so forced-only files lose to full ones
+  and every caller picks the same file; AutoSync then aligns a subtitle made for another release. The playing season
+  and episode reach every reader, and AutoSync's parsed-subtitle cache key, since a pack can share one URL. The archive and its expanded content are capped at
   8 MB, and AutoSync keeps its 4 MB cap on the subtitle. The player, AutoSync, audio sync and the external-player
   cache share this reader. RAR and 7z archives, ZIPs without a readable subtitle and oversized ZIPs raise
   `SubtitleArchiveException`: the player shows a toast instead of a silently blank subtitle, skips its download
   retries, and mpv no longer falls back to the archive URL.
 - **Files:** new `core/player/SubtitleDownloadBody.kt`; edited `core/player/SubtitleFileCache.kt`,
   `ui/screens/player/{PlayerRuntimeControllerSubtitleTiming,PlayerSidecarSubtitles,PlayerRuntimeControllerTrackSelection}.kt`,
-  `ui/screens/player/autosync/{AutoSyncSubtitleHttp,AutomaticSubtitleSync}.kt`, `AutoSyncSubtitleHttpTest.kt`, and
-  two English and Portuguese (Portugal) strings.
+  `ui/screens/player/autosync/{AutoSyncSubtitleHttp,AutomaticSubtitleSync}.kt`,
+  `ui/screens/player/PlayerRuntimeControllerAutomaticSubtitleSync.kt`, `PlayerViewModel.kt`,
+  `audiosync/{AudioSyncFallback,AudioSubtitleSyncController}.kt`, `ui/screens/stream/StreamScreenViewModel.kt`,
+  `AutoSyncSubtitleHttpTest.kt`, new `SubtitleSeasonPackTest.kt`, and two English and Portuguese (Portugal) strings.
 - **Tested:** a real single-subtitle ZIP (Windows-1252 SRT) gave 0 cues before and 1296 cues after, in both the
   player parser and AutoSync, identical to the extracted file. One movie's 25 results from a Portuguese subtitle
   addon on 2026-12-01: 3 plain SRT, 22 ZIP, no RAR. Of the ZIPs, 13 hold one subtitle and 9 several; three of those
-  look like CD1/CD2 halves only, where the largest is still just the first half.
+  look like CD1/CD2 halves only, where the largest is still just the first half. Season packs: on the TV emulator, a
+  three-episode ZIP served from one URL, ordered E03 (largest), E02, E01, gave S01E01 its own subtitle.
 - **Upstream status:** [#4962](https://github.com/NuvioMedia/NuvioTV/issues/4962) /
-  [#4963](https://github.com/NuvioMedia/NuvioTV/pull/4963) (open, head `d10939d8a`) carries the archive reader without the
+  [#4963](https://github.com/NuvioMedia/NuvioTV/pull/4963) (open, head `e3df2ce0d`, season packs added on review) carries the archive reader without the
   toast and its two strings, which stay knuvio only. When it merges, keep the toast on top of the upstream code.
-- **Remove:** revert the two K-21 commits.
+- **Remove:** revert the three K-21 commits.
