@@ -204,12 +204,13 @@ an exception to merging only release tags. The next upstream release tag contain
 
 - **Why:** users can see the outcome of subtitle synchronisation during playback without opening the subtitle panel.
 - **What:** an opt-in player overlay shows progress and results, with transparency and dot-only settings.
-  After the first success, short rechecks stay quiet. A running sync pulses twice, then dims to 20 % of the
-  chosen opacity until its result, which shows at full strength (`9a4014708`, cherry-picked as `cdbd32406`).
+  After the first success, short rechecks stay quiet. A running sync pulses twice, then dims to 20 % opacity
+  (never below the chosen transparency) until its result, which shows at the chosen opacity (`9a4014708` and
+  `49903c9d4`, cherry-picked as `cdbd32406` and `ce376414f`).
 - **Files:** `PlayerScreen.kt`, `player/autosync/AutoSync{Preferences,StatusOsd,SyncedLabel}.kt`,
   `AutoSyncSettingsItems.kt`, and English and Portuguese (Portugal) strings.
-- **Upstream status:** [#4929](https://github.com/NuvioMedia/NuvioTV/pull/4929) is open at `9a4014708`.
-- **Remove:** reverse the upstream diff from `21c0e2475` to `9a4014708` or retire this entry once a release includes it.
+- **Upstream status:** [#4929](https://github.com/NuvioMedia/NuvioTV/pull/4929) is open at `49903c9d4`.
+- **Remove:** reverse the upstream diff from `21c0e2475` to `49903c9d4` or retire this entry once a release includes it.
 
 ## K-18 Episode calendar (upstream PR #4945)
 
