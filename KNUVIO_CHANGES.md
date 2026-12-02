@@ -310,17 +310,20 @@ an exception to merging only release tags. The next upstream release tag contain
 
 - **Why:** #4883 drops bare names only when the newer namesake is far better known, and two series of one name can be
   about equally known. Groups then post both without a year, so each series' list showed the other's episode.
-- **What:** [NuvioMedia/NuvioTV#4991](https://github.com/NuvioMedia/NuvioTV/pull/4991) (`871cb1c07`), cherry-picked
-  unchanged. When another series of the name has the searched episode number, its episode and the series' own are
-  looked up on TMDB (best known first, at most three, waiting at most 1.5 s inside the existing 3 s). A bare name
-  that gives one episode's name goes to that series. Otherwise a release posted before an episode aired is not that
-  episode, and one posted after a later namesake's episode aired is taken for it when that series has at least half
-  the votes. Tagged and obfuscated names, and packs of several seasons, are decided as before.
+- **What:** [NuvioMedia/NuvioTV#4991](https://github.com/NuvioMedia/NuvioTV/pull/4991) (`871cb1c07`, `a6f23c6dc`),
+  cherry-picked unchanged. When another series of the name has the searched episode number, its episode and the
+  series' own are looked up on TMDB (best known first, at most three, waiting at most 1.5 s inside the existing 3 s).
+  A bare name that gives one episode's name goes to that series. Otherwise a release posted before an episode aired is
+  not that episode. One posted in the 90 days after a later namesake's episode aired is taken for it when that series
+  has at least half the votes. Later bare names are re-posts of either series, and go to the later one only when it has
+  twice the votes. Tagged and obfuscated names, and packs of several seasons, are decided as before.
 - **Files:** `core/usenet/{BuiltInUsenetService,NewznabProtocol}.kt` and their tests.
-- **Commits:** `1ae7ce046` onto `a3c398513` (1.2.0-beta.4+k.9), without conflicts.
-- **Tested:** `:app:testFullDebugUnitTest --tests 'com.nuvio.tv.core.usenet.*'` passed: 236 tests, 0 failures. The
-  first run crashed in the C2 compiler thread of the Microsoft OpenJDK 21 (unrelated `NntpProviderTunerTest`); the
-  rerun with `-XX:TieredStopAtLevel=1` passed.
-- **Upstream status:** upstream PR #4991 (open, draft at `871cb1c07`).
-- **Remove:** revert `1ae7ce046`.
-- **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges 871cb1c07..<new head> ^upstream/dev`).
+- **Commits:** `1ae7ce046` onto `a3c398513` (1.2.0-beta.4+k.9), then `90ecd1c88` onto `4cddcb282` (after +k.11), both
+  without conflicts. The second keeps the older series' re-posts: a tester found the older series' season 1 Blu-ray
+  remuxes missing, because the later series' season 1 had aired before they were posted.
+- **Tested:** `:app:testFullDebugUnitTest --tests 'com.nuvio.tv.core.usenet.*'` passed: 236 tests, 0 failures, both
+  times. On the first commit, the first run crashed in the C2 compiler thread of the Microsoft OpenJDK 21 (unrelated
+  `NntpProviderTunerTest`); the rerun with `-XX:TieredStopAtLevel=1` passed.
+- **Upstream status:** upstream PR #4991 (open, draft at `a6f23c6dc`).
+- **Remove:** revert `90ecd1c88`, then `1ae7ce046`.
+- **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges a6f23c6dc..<new head> ^upstream/dev`).
