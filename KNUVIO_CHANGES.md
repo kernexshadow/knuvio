@@ -217,24 +217,33 @@ an exception to merging only release tags. The next upstream release tag contain
 - **Why:** the library shows which shows are followed but not when their next episodes air, so following a series
   meant opening each one to look for new episodes.
 - **What:** [NuvioMedia/NuvioTV#4945](https://github.com/NuvioMedia/NuvioTV/pull/4945) by tapframe (head
-  `54c41a3ef`), cherry-picked unchanged: a Calendar destination in the sidebar with Month and Agenda views. It
+  `7907e2964`), cherry-picked unchanged: a Calendar destination in the sidebar with Month and Agenda views. It
   follows up to 150 series — watched in the last 90 days first, then library entries — asks the installed meta
   addons for slim episode schedules and rechecks only series that are due or stale, with a backoff on failures.
   Up to 60 episodes are kept, from 62 days back, split around today. Snapshots are stored per profile and sync
   through the `sync_push_calendar_series` / `sync_pull_calendar_series` RPCs; without those functions the calendar
-  stays local and the failure is logged.
+  stays local and the failure is logged. Later commits blur only unwatched episodes, follow the Continue Watching
+  thumbnail and blur settings, list a repeated anime episode once, leave out dropped series, ask the next addon
+  when a meta is empty, recheck schedules when the Continue Watching cache is cleared, and follow finished
+  episodes and Simkl library statuses.
 - **Files:** new `core/calendar/**`, `data/local/CalendarStore.kt`, `data/mapper/EpisodeScheduleMapper.kt`,
   `data/remote/dto/MetaScheduleResponseDto.kt`, `data/remote/supabase/SupabaseCalendarRemoteDataSource.kt`,
   `ui/screens/calendar/**` and their tests. Upstream files edited: `MainActivity.kt`,
   `ui/navigation/{NuvioNavHost,Screen}.kt`, `MetaRepository{,Impl}.kt`, `LayoutPreferenceDataStore.kt`,
   `AccountLocalDataResetService.kt`, `ContinueWatchingSection.kt`, `HomeViewModelContinueWatching.kt`,
-  `ui/util/AirDateUtils.kt`, `values/strings.xml`.
+  `LayoutCardSettings.kt`, `NetworkSettingsScreen.kt`, `ui/util/AirDateUtils.kt`, `values/strings.xml`,
+  `values-pl/strings.xml`.
 - **Commits:** the cherry-picks of `9056c26e9`, `67d9b24ea`, `6f35be29a`, `54c41a3ef` onto `537166240`
-  (1.2.0-beta.4+k.2); they applied without conflicts.
-- **Remove:** revert those four commits.
-- **Upstream status:** upstream PR #4945 (open). Its base `3c14893c10` is 21 commits after the `f656d5452` merge,
-  so the next upstream release tag may include it; retire this entry once one does.
-- **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges 54c41a3ef..<new head> ^upstream/dev`).
+  (1.2.0-beta.4+k.2), applied without conflicts. The 11 commits of `54c41a3ef..7907e2964` — `46899452c`,
+  `4a352b380`, `924b44cdd`, `28216f2ca`, `d3e3349b5`, `b5fda2f03`, `b60dfefd8`, `f6062d84c`, `7d9297252`,
+  `bfaeb77e9`, `7907e2964`, without the `c8b73c41a` dev merge — were cherry-picked onto `9a68ac2a5`
+  (1.2.0-beta.4+k.10), also without conflicts.
+- **Tested:** the calendar, episode-schedule and Continue Watching image tests passed: 72 tests, 0 failures. The
+  whole app compiled; the `c8b73c41a` dev merge was not imported.
+- **Remove:** revert those cherry-picks.
+- **Upstream status:** upstream PR #4945 (open, head `7907e2964`). Its base `3c14893c10` is 21 commits after the
+  `f656d5452` merge, so the next upstream release tag may include it; retire this entry once one does.
+- **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges 7907e2964..<new head> ^upstream/dev`).
   Expect conflicts in `NuvioNavHost.kt`, `Screen.kt` and `values/strings.xml`, where knuvio also carries K-17
   strings. The calendar-sync contract test only guards JSON column names, not the deployed RPCs.
 
