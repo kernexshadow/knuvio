@@ -16,7 +16,7 @@ conflict. **Upstream files that knuvio edits** are the ones to watch:
 | Usenet result, stream ranking and formatter files listed in K-13 and K-14 | [K-13](#k-13-usenet-result-details-upstream-pr-4821), [K-14](#k-14-template-formatting-for-usenet-results-upstream-pr-4823) |
 | Player chapter files listed in K-15 | [K-15](#k-15-keep-chapters-with-play-next-episode-upstream-pr-4824) |
 | Usenet sorting, ranking and phone preview files | K-16 |
-| `core/usenet/{BuiltInUsenetService,NewznabProtocol}.kt`, `data/remote/api/TmdbApi.kt` | K-19, K-20 |
+| `core/usenet/{BuiltInUsenetService,NewznabProtocol}.kt`, `data/remote/api/TmdbApi.kt` | K-19, K-20, K-22 |
 | Player screen, AutoSync preferences, status and settings | K-17 |
 | `MainActivity.kt`, `ui/navigation/{NuvioNavHost,Screen}.kt`, `values/strings.xml` | K-17, K-18 |
 | `core/player/SubtitleFileCache.kt`, `PlayerRuntimeControllerSubtitleTiming.kt`, `PlayerSidecarSubtitles.kt`, `PlayerRuntimeControllerTrackSelection.kt`, `autosync/{AutoSyncSubtitleHttp,AutomaticSubtitleSync}.kt`, `values{,-pt-rPT}/strings.xml` | K-21 |
@@ -296,3 +296,22 @@ an exception to merging only release tags. The next upstream release tag contain
   [#4963](https://github.com/NuvioMedia/NuvioTV/pull/4963) (open, head `e3df2ce0d`, season packs added on review) carries the archive reader without the
   toast and its two strings, which stay knuvio only. When it merges, keep the toast on top of the upstream code.
 - **Remove:** revert the three K-21 commits.
+
+## K-22 Same-name series' episodes told apart by air date and name (upstream PR #4991)
+
+- **Why:** #4883 drops bare names only when the newer namesake is far better known, and two series of one name can be
+  about equally known. Groups then post both without a year, so each series' list showed the other's episode.
+- **What:** [NuvioMedia/NuvioTV#4991](https://github.com/NuvioMedia/NuvioTV/pull/4991) (`871cb1c07`), cherry-picked
+  unchanged. When another series of the name has the searched episode number, its episode and the series' own are
+  looked up on TMDB (best known first, at most three, waiting at most 1.5 s inside the existing 3 s). A bare name
+  that gives one episode's name goes to that series. Otherwise a release posted before an episode aired is not that
+  episode, and one posted after a later namesake's episode aired is taken for it when that series has at least half
+  the votes. Tagged and obfuscated names, and packs of several seasons, are decided as before.
+- **Files:** `core/usenet/{BuiltInUsenetService,NewznabProtocol}.kt` and their tests.
+- **Commits:** `1ae7ce046` onto `a3c398513` (1.2.0-beta.4+k.9), without conflicts.
+- **Tested:** `:app:testFullDebugUnitTest --tests 'com.nuvio.tv.core.usenet.*'` passed: 236 tests, 0 failures. The
+  first run crashed in the C2 compiler thread of the Microsoft OpenJDK 21 (unrelated `NntpProviderTunerTest`); the
+  rerun with `-XX:TieredStopAtLevel=1` passed.
+- **Upstream status:** upstream PR #4991 (open, draft at `871cb1c07`).
+- **Remove:** revert `1ae7ce046`.
+- **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges 871cb1c07..<new head> ^upstream/dev`).
