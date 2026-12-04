@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.player
 
+import android.widget.Toast
 import com.nuvio.tv.R
 import com.nuvio.tv.domain.model.Subtitle
 import kotlinx.coroutines.Dispatchers
@@ -9,7 +10,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.nuvio.tv.core.network.IPv4FirstDns
-import android.widget.Toast
 import com.nuvio.tv.core.player.SubtitleArchiveException
 import com.nuvio.tv.core.player.SubtitleDownloadBody
 import com.nuvio.tv.core.player.SubtitleEpisode
@@ -37,12 +37,14 @@ private fun OkHttpClient.Builder.subtitleDownloadDefaults(): OkHttpClient.Builde
 internal val subtitleHttpClient: OkHttpClient by lazy {
     PlayerPlaybackNetworking.playbackHttpClient.newBuilder()
         .apply { interceptors().clear() }
+        .addInterceptor(PlayerPlaybackNetworking.userAgentFallbackInterceptor)
         .subtitleDownloadDefaults()
         .build()
 }
 
 internal val subtitleUnvalidatedTlsHttpClient: OkHttpClient by lazy {
     PlayerPlaybackNetworking.trustAllPlaybackHttpClient.newBuilder()
+        .addInterceptor(PlayerPlaybackNetworking.userAgentFallbackInterceptor)
         .subtitleDownloadDefaults()
         .build()
 }

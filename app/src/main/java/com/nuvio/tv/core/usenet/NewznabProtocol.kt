@@ -482,10 +482,11 @@ object NewznabProtocol {
     private fun isNamedAs(name: List<String>, title: List<String>, series: Boolean): Boolean =
         (0..name.size - title.size).any { i ->
             if (name.subList(i, i + title.size) != title) return@any false
+            if (series && title.size == 1 && name.subList(0, i).filterNot { word -> word.all(Char::isDigit) }
+                    .let { prefix -> prefix.size > 1 || prefix.size == 1 && prefix[0] in ARTICLES }) return@any false
             val before = name.subList(0, i)
             val leading = if (series) before.none { EPISODE_NUMBER.matches(it) } &&
-                (title.size > 1 || before.filterNot { word -> word.all(Char::isDigit) }
-                    .let { prefix -> prefix.isEmpty() || prefix.size == 1 && prefix[0] !in ARTICLES })
+                (title.size > 1 || before.isEmpty() || before.any { it !in ARTICLES })
                 else before.all { it in ARTICLES }
             val after = name.subList(i + title.size, name.size)
             val marker = after.indexOfFirst { it in RELEASE_TAGS || RELEASE_MARKER.matches(it) }
