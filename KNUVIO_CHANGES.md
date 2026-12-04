@@ -10,26 +10,25 @@ conflict. **Upstream files that knuvio edits** are the ones to watch:
 |---|---|
 | `app/build.gradle.kts` | [K-02](#k-02-application-ids-and-updater-source), [K-12](#k-12-embedded-art-profile-and-compilation-status) |
 | `app/src/main/java/com/nuvio/tv/updater/VersionUtils.kt` | [K-05](#k-05-knuvio-revisions-in-the-updater) |
-| `core/player/dvmkv/{DefaultEbmlReader,EbmlProcessor,MatroskaExtractor}.java`, `baseline-prof.txt` | [K-09](#k-09-read-mkv-cues-in-one-go-upstream-pr-4700) |
 | `PlayerRuntimeController{,Initialization}.kt`, `MetaDetailsViewModel.kt`, `StreamScreenViewModel.kt` | [K-10](#k-10-prewarm-the-first-playback-upstream-pr-4701) |
 | `ui/screens/settings/UpdateChannelSettings.kt` (one line) | [K-12](#k-12-embedded-art-profile-and-compilation-status) |
-| Usenet result, stream ranking and formatter files listed in K-13 and K-14 | [K-13](#k-13-usenet-result-details-upstream-pr-4821), [K-14](#k-14-template-formatting-for-usenet-results-upstream-pr-4823) |
-| Player chapter files listed in K-15 | [K-15](#k-15-keep-chapters-with-play-next-episode-upstream-pr-4824) |
-| Usenet sorting, ranking and phone preview files | K-16 |
-| `core/usenet/{BuiltInUsenetService,NewznabProtocol}.kt`, `data/remote/api/TmdbApi.kt` | K-19, K-20, K-22 |
 | Player screen, AutoSync preferences, status and settings | K-17 |
-| `MainActivity.kt`, `ui/navigation/{NuvioNavHost,Screen}.kt`, `values/strings.xml` | K-17, K-18 |
-| `core/player/SubtitleFileCache.kt`, `PlayerRuntimeControllerSubtitleTiming.kt`, `PlayerSidecarSubtitles.kt`, `PlayerRuntimeControllerTrackSelection.kt`, `autosync/{AutoSyncSubtitleHttp,AutomaticSubtitleSync}.kt`, `values{,-pt-rPT}/strings.xml` | K-21 |
+| `PlayerRuntimeControllerSubtitleTiming.kt`, `PlayerRuntimeControllerTrackSelection.kt`, `PlayerSidecarSubtitles.kt`, `values{,-pt-rPT}/strings.xml` | K-21 |
 
 Upstream status: **knuvio only** = not meant for upstream; **upstream PR #N** = proposed; **in upstream since X** = the change
 can be dropped from knuvio after merging X.
 
+`1.2.0-beta.5` fails three of its own unit tests here: `HeroMetadataFormatterTest` (two, since `android.icu` returns null under `unitTests.isReturnDefaultValues`) and `SearchViewModelSuggestionsTest` (clearing the field keeps the suggestions). Those files match upstream exactly, so they are not merge regressions; the updater tests pass and the release build is unaffected.
+
 Dropped because upstream now has them: K-07 built-in Usenet streaming (#4679), K-08 Blu-ray clips and discs in ExoPlayer
-(#696) and K-11 AutoSync on Blu-ray clips (#4756), all in upstream since 1.2.0-beta.4. K-06 was never used.
+(#696) and K-11 AutoSync on Blu-ray clips (#4756), all in upstream since 1.2.0-beta.4; K-09 Cues reading (#4700),
+K-13 result details (#4821), K-14 formatter templates (#4823), K-15 chapters with Play Next Episode (#4824), K-16 result
+ordering (#4926), K-18 episode calendar (#4945), K-19 same-name series (#4883), K-20 one-word series titles (#4957) and
+K-22 namesake air dates (#4991), all in 1.2.0-beta.5. K-21's archive reader is in 1.2.0-beta.5 too; only its toast stays.
+K-06 was never used.
 
-`main` also holds upstream `dev` at `f656d5452` (33 commits after 1.2.0-beta.4), merged on request for `1.2.0-beta.4+k.1`,
-an exception to merging only release tags. The next upstream release tag contains it and merges normally.
-
+`main` followed release tags; the `f656d5452` dev merge made for `1.2.0-beta.4+k.1` is now contained in `1.2.0-beta.5`,
+which merged normally.
 ---
 
 ## K-01 Branding: icons, banner, app name, wordmarks
@@ -91,21 +90,6 @@ an exception to merging only release tags. The next upstream release tag contain
 - **Watch:** upstream edits to `VersionUtils.kt` will conflict. Keep the `knuvioRevision` comparison as the last tie-breaker
   and run `:app:testFullDebugUnitTest --tests 'com.nuvio.tv.updater.*'`.
 
-## K-09 Read MKV Cues in one go (upstream PR #4700)
-
-- **Why:** a remux's Cues (seek index) holds 200,000 to 500,000 tiny elements, each fetched with several small reads:
-  0.3-1.4 s before playback could start, on a SHIELD and a Strong Leap.
-- **What:** [NuvioMedia/NuvioTV#4700](https://github.com/NuvioMedia/NuvioTV/pull/4700) by kernexshadow (head
-  `a80fe6c5a`), cherry-picked unchanged: the Matroska extractor peeks the whole Cues element (up to 16 MiB) and walks it
-  in memory; Cues it would not handle exactly as the reader does go back to the old element-by-element read.
-- **Files:** upstream files edited: `core/player/dvmkv/{DefaultEbmlReader,EbmlProcessor,MatroskaExtractor}.java`,
-  `app/src/main/baseline-prof.txt`. New tests `core/player/dvmkv/MatroskaWholeCuesTest.kt` and
-  `app/src/test/java/android/util/SparseArray.java`.
-- **Commits:** the cherry-pick of `a80fe6c5a`.
-- **Remove:** revert that commit.
-- **Upstream status:** upstream PR #4700 (open).
-- **Watch:** cherry-pick new commits of the PR (`git rev-list --reverse --no-merges a80fe6c5a..<new head> ^upstream/dev`).
-
 ## K-10 Prewarm the first playback (upstream PR #4701)
 
 - **Why:** the first playback after the app starts did one-time work before the first frame (codec and HDR caps for the
@@ -146,60 +130,6 @@ an exception to merging only release tags. The next upstream release tag contain
 - **Upstream status:** knuvio only, for now. The embedded profile costs about 44 KB and helps only devices with a recent
   ART module; using the installer screen for manual updates would need a per-device check, not just Android 14+.
 
-## K-13 Usenet result details (upstream PR #4821)
-
-- **Why:** a built-in Usenet result was named `4K • Usenet • <indexer>`, without the detail addon formatters give their
-  results.
-- **What:** [NuvioMedia/NuvioTV#4821](https://github.com/NuvioMedia/NuvioTV/pull/4821) by kernexshadow (head
-  `27cc9a13c`), cherry-picked unchanged onto 1.2.0-beta.4: the name describes the video (resolution, service, quality,
-  DV/HDR, codec, quality tier) and the details add the main audio track, up to two languages and the bitrate. With size
-  badges on, a single video's size is left to its badge.
-- **Files:** upstream files edited: `core/streams/StreamRanking.kt`, `core/usenet/{BuiltInUsenetService,NewznabProtocol,
-  UsenetReleaseLabels}.kt`, `res/values{,-vi}/usenet_sources.xml`, and their tests.
-- **Commits:** the cherry-picks of `655bccb78`, `65d80756e`, `27cc9a13c`.
-- **Remove:** nothing to revert once upstream has it; the upstream merge already made the code identical.
-- **Upstream status:** merged upstream as #4821, in upstream `dev` (merged into knuvio at `f656d5452`); drop this entry
-  once a release contains it.
-- **Watch:** cherry-pick new commits of the PR (`git rev-list --reverse --no-merges 27cc9a13c..<new head> ^upstream/dev`).
-
-## K-14 Template formatting for Usenet results (upstream PR #4823)
-
-- **Why:** users with built-in Usenet or media servers can customise their result text with the same templates as Debrid users.
-- **What:** built-in Usenet and media servers have separate opt-in switches. Plex, Jellyfin, Emby and Silo supply
-  stream details alongside the file name. The web editor offers a Detailed Preset and is available without a Debrid account.
-- **Files:** `core/usenet`, `core/debrid`, the formatter web editor and config server, `data/mediaserver` providers,
-  Debrid preferences, stream repository, settings screens, string resources, tests and `BUILT_IN_USENET.md`.
-- **Commits:** replaced the earlier import through `952754769`, including its live preview, with the revised series
-  `6774a62e1`, `5faa3f23e`, `d07346871`.
-- **Upstream status:** [#4823](https://github.com/NuvioMedia/NuvioTV/pull/4823) is open at `d07346871`.
-- **Remove:** reverse the upstream diff from `3c14893c1` to `d07346871` to remove the feature. Retire this entry once a release includes it.
-
-## K-15 Keep chapters with Play Next Episode (upstream PR #4824)
-
-- **Why:** when binging with Play Next Episode, chapters (the list and chapter-based skip intro) stopped showing after one
-  or two episodes.
-- **What:** [NuvioMedia/NuvioTV#4824](https://github.com/NuvioMedia/NuvioTV/pull/4824) by kernexshadow (head
-  `3feea816d`), cherry-picked unchanged: mpv re-reads chapters on `chapter-list` changes once the new file is loaded;
-  ExoPlayer's Matroska chapter probe retries transient failures; the HTTP episode switch resets the playback timeline.
-- **Files:** upstream files edited: `ui/screens/player/{MatroskaChapterLoader,NuvioMpvSurfaceView}.kt` and the
-  `PlayerRuntimeController*.kt` files (base, Chapters, Lifecycle, Mpv, MpvEvents, Observers, PlaybackEvents, Streams), and
-  their tests.
-- **Commits:** the cherry-pick of `3feea816d`.
-- **Remove:** revert that commit.
-- **Upstream status:** upstream PR #4824 (open).
-- **Watch:** cherry-pick new commits of the PR (`git rev-list --reverse --no-merges 3feea816d..<new head> ^upstream/dev`).
-
-## K-16 Usenet result ordering (upstream PR #4926)
-
-- **Why:** equal-priority indexers should contribute results in size order. A byte-level difference between two
-  results with the same displayed size should allow the next sorting key to decide.
-- **What:** Best resolution first sorts by resolution, displayed size and numeric indexer priority. The phone preview
-  uses the same size precision. Indexer list order still decides which duplicate is kept.
-- **Files:** `core/usenet/NewznabProtocol.kt`, `core/streams/StreamRanking.kt`, the Usenet ranking and configuration
-  under `core/server`, and their tests.
-- **Upstream status:** [#4926](https://github.com/NuvioMedia/NuvioTV/pull/4926) merged into dev at `21c0e2475`.
-- **Remove:** reverse the patch from `a0887f347` or retire this entry once a release includes it.
-
 ## K-17 On-screen AutoSync status (upstream PR #4929)
 
 - **Why:** users can see the outcome of subtitle synchronisation during playback without opening the subtitle panel.
@@ -212,128 +142,17 @@ an exception to merging only release tags. The next upstream release tag contain
 - **Upstream status:** [#4929](https://github.com/NuvioMedia/NuvioTV/pull/4929) is open at `49903c9d4`.
 - **Remove:** reverse the upstream diff from `21c0e2475` to `49903c9d4` or retire this entry once a release includes it.
 
-## K-18 Episode calendar (upstream PR #4945)
+## K-21 Toast for an unreadable subtitle archive
 
-- **Why:** the library shows which shows are followed but not when their next episodes air, so following a series
-  meant opening each one to look for new episodes.
-- **What:** [NuvioMedia/NuvioTV#4945](https://github.com/NuvioMedia/NuvioTV/pull/4945) by tapframe (head
-  `09d266946`), cherry-picked unchanged: a Calendar destination in the sidebar with Month and Agenda views. It
-  follows up to 150 series — watched in the last 90 days first, then library entries — asks the installed meta
-  addons for slim episode schedules and rechecks only series that are due or stale, with a backoff on failures.
-  Up to 60 episodes are kept, from 62 days back, split around today. Snapshots are stored per profile and sync
-  through the `sync_push_calendar_series` / `sync_pull_calendar_series` RPCs; without those functions the calendar
-  stays local and the failure is logged. Later commits blur only unwatched episodes, follow the Continue Watching
-  thumbnail and blur settings, list a repeated anime episode once, leave out dropped series, ask the next addon
-  when a meta is empty, recheck schedules when the Continue Watching cache is cleared, and follow finished
-  episodes and Simkl library statuses. The commits of skoruppa's PR #4993 (merged into the PR branch) follow up to
-  50 recent never watched library series outside the cap and show their S1E1 in Continue Watching from a week
-  before the premiere to 60 days after it, show the premiere badge in the agenda, and mark only S1E1 as a premiere
-  while a later season's first episode gets the orange New Season colour. `09d266946` leaves out series that are
-  only on MDBList dynamic, external or liked lists, fills the remaining places with the Next Up seeds of the
-  progress source (series between seasons), keeps a series past the cap while a new episode is announced, counts
-  one series under several ids once, and rechecks ended schedules monthly.
-- **Files:** new `core/calendar/**`, `data/local/CalendarStore.kt`, `data/mapper/EpisodeScheduleMapper.kt`,
-  `data/remote/dto/MetaScheduleResponseDto.kt`, `data/remote/supabase/SupabaseCalendarRemoteDataSource.kt`,
-  `ui/screens/calendar/**`, `ui/screens/home/HomeLibraryPremieres.kt` and their tests. Upstream files edited:
-  `MainActivity.kt`, `ui/navigation/{NuvioNavHost,Screen}.kt`, `MetaRepository{,Impl}.kt`,
-  `LayoutPreferenceDataStore.kt`, `AccountLocalDataResetService.kt`, `ContinueWatchingSection.kt`,
-  `HomeViewModelContinueWatching.kt`, `ui/screens/home/{HomeEpisodeShuffle,HomeScreen,HomeUiState,HomeViewModel,
-  ModernHomeModels}.kt`, `LayoutCardSettings.kt`, `NetworkSettingsScreen.kt`, `ui/util/AirDateUtils.kt`,
-  `values/strings.xml`, `values-pl/strings.xml`, and three Home tests that build `HomeViewModel`.
-- **Commits:** the cherry-picks of `9056c26e9`, `67d9b24ea`, `6f35be29a`, `54c41a3ef` onto `537166240`
-  (1.2.0-beta.4+k.2), applied without conflicts. The 11 commits of `54c41a3ef..7907e2964` — `46899452c`,
-  `4a352b380`, `924b44cdd`, `28216f2ca`, `d3e3349b5`, `b5fda2f03`, `b60dfefd8`, `f6062d84c`, `7d9297252`,
-  `bfaeb77e9`, `7907e2964`, without the `c8b73c41a` dev merge — were cherry-picked onto `9a68ac2a5`
-  (1.2.0-beta.4+k.10), also without conflicts. `6ecf6c654`, `90641c968`, `d52915115` (from #4993) and
-  `09d266946` were cherry-picked onto `4b820f523` (1.2.0-beta.4+k.12), without conflicts.
-- **Tested:** the calendar, episode-schedule and Continue Watching image tests passed: 72 tests, 0 failures. The
-  whole app compiled; the `c8b73c41a` dev merge was not imported. After the `09d266946` import, the calendar,
-  episode-schedule, library premiere and Home enrichment tests passed: 92 tests, 0 failures. The calendar files
-  match the PR head.
-- **Remove:** revert those cherry-picks.
-- **Upstream status:** upstream PR #4945 (open, head `09d266946`). Its base `3c14893c10` is 21 commits after the
-  `f656d5452` merge, so the next upstream release tag may include it; retire this entry once one does.
-- **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges 09d266946..<new head> ^upstream/dev`).
-  Expect conflicts in `NuvioNavHost.kt`, `Screen.kt` and `values/strings.xml`, where knuvio also carries K-17
-  strings. The calendar-sync contract test only guards JSON column names, not the deployed RPCs.
+- **Why:** when a subtitle URL serves a RAR or 7z archive, or a ZIP holding no readable subtitle, the player used to stay
+  silently blank; nothing told the viewer why.
+- **What:** the archive reader is upstream since 1.2.0-beta.5
+  ([NuvioMedia/NuvioTV#4963](https://github.com/NuvioMedia/NuvioTV/pull/4963)). knuvio keeps the toast that says why
+  the subtitle cannot be used, from the player download, the mpv subtitle cache and the sidecar path, and the download
+  retries it skips.
+- **Files:** `ui/screens/player/{PlayerRuntimeControllerSubtitleTiming,PlayerRuntimeControllerTrackSelection,PlayerSidecarSubtitles}.kt`
+  and `values{,-pt-rPT}/strings.xml`.
+- **Upstream status:** the toast and its two strings are knuvio only; the archive reader is in 1.2.0-beta.5.
+- **Remove:** drop the `showSubtitleArchiveError` calls and function and the two strings.
 
-## K-19 Another series of the same name in Usenet results (upstream PR #4883)
-
-- **Why:** when an ID search finds nothing, an episode is searched by title, which also returns other series of
-  that name and releases whose episode is named like the series. Indexers also file one series under another's ID.
-- **What:** [NuvioMedia/NuvioTV#4883](https://github.com/NuvioMedia/NuvioTV/pull/4883) (`e9764e9d3`),
-  cherry-picked unchanged. A series' results whose name gives only years more than one away from its first air
-  year or the searched season's are dropped, and so are another country's tags when TMDB knows a series of that
-  name. Bare names go to a far better-known older namesake once one result names the newer series with its year
-  or country. A series title that only follows the episode number no longer matches.
-- **Files:** `core/usenet/{BuiltInUsenetService,NewznabProtocol}.kt`, `data/remote/api/TmdbApi.kt` and their tests.
-- **Commits:** `9294349eb` onto `3e054822a` (1.2.0-beta.4+k.3), without conflicts.
-- **Upstream status:** merged into dev at `0689d764f`; retire this entry once a release includes it.
-- **Remove:** revert `9294349eb` (revert K-20 first).
-
-## K-20 Longer names than a one-word series title (upstream PR #4957)
-
-- **Why:** for a one-word series title, a title search returns every series whose name ends with that word, and
-  the title check accepted any words before it. A one-word series listed dozens of other series' releases of the
-  same episode number, some at 2160p.
-- **What:** [NuvioMedia/NuvioTV#4957](https://github.com/NuvioMedia/NuvioTV/pull/4957) (`d7f4eaad7`),
-  cherry-picked unchanged. A one-word series title takes at most one word before it, never an article. Numbers
-  such as an upload's part count are not words of the name. A release of another series with a single word before
-  the title still matches.
-- **Files:** `core/usenet/NewznabProtocol.kt` and its test.
-- **Commits:** `cbbe101a4`, on top of K-19, without conflicts.
-- **Upstream status:** upstream PR #4957 (open).
-- **Remove:** revert `cbbe101a4`.
-- **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges d7f4eaad7..<new head> ^upstream/dev`).
-
-## K-21 Subtitles delivered as ZIP archives (upstream PR #4963)
-
-- **Why:** some subtitle addons serve a ZIP holding one subtitle under a subtitle URL and MIME type. The player read
-  the archive as text and found no cues, so the subtitle stayed blank and AutoSync had no timings to align.
-- **What:** a downloaded subtitle is recognised by its signature and a ZIP is extracted in memory. Other files and
-  macOS metadata are skipped. When several `srt`, `vtt`, `ass`, `ssa`, `ttml` or `dfxp` files remain and their names
-  carry episode tags (`S01E02`, `1x02`, `E02`), only the playing episode's count; none means no subtitle rather than
-  another episode's. Otherwise the largest is used (the first of equal ones), so forced-only files lose to full ones
-  and every caller picks the same file; AutoSync then aligns a subtitle made for another release. The playing season
-  and episode reach every reader, and AutoSync's parsed-subtitle cache key, since a pack can share one URL. The archive and its expanded content are capped at
-  8 MB, and AutoSync keeps its 4 MB cap on the subtitle. The player, AutoSync, audio sync and the external-player
-  cache share this reader. RAR and 7z archives, ZIPs without a readable subtitle and oversized ZIPs raise
-  `SubtitleArchiveException`: the player shows a toast instead of a silently blank subtitle, skips its download
-  retries, and mpv no longer falls back to the archive URL.
-- **Files:** new `core/player/SubtitleDownloadBody.kt`; edited `core/player/SubtitleFileCache.kt`,
-  `ui/screens/player/{PlayerRuntimeControllerSubtitleTiming,PlayerSidecarSubtitles,PlayerRuntimeControllerTrackSelection}.kt`,
-  `ui/screens/player/autosync/{AutoSyncSubtitleHttp,AutomaticSubtitleSync}.kt`,
-  `ui/screens/player/PlayerRuntimeControllerAutomaticSubtitleSync.kt`, `PlayerViewModel.kt`,
-  `audiosync/{AudioSyncFallback,AudioSubtitleSyncController}.kt`, `ui/screens/stream/StreamScreenViewModel.kt`,
-  `AutoSyncSubtitleHttpTest.kt`, new `SubtitleSeasonPackTest.kt`, and two English and Portuguese (Portugal) strings.
-- **Tested:** a real single-subtitle ZIP (Windows-1252 SRT) gave 0 cues before and 1296 cues after, in both the
-  player parser and AutoSync, identical to the extracted file. One movie's 25 results from a Portuguese subtitle
-  addon on 2026-12-01: 3 plain SRT, 22 ZIP, no RAR. Of the ZIPs, 13 hold one subtitle and 9 several; three of those
-  look like CD1/CD2 halves only, where the largest is still just the first half. Season packs: on the TV emulator, a
-  three-episode ZIP served from one URL, ordered E03 (largest), E02, E01, gave S01E01 its own subtitle.
-- **Upstream status:** [#4962](https://github.com/NuvioMedia/NuvioTV/issues/4962) /
-  [#4963](https://github.com/NuvioMedia/NuvioTV/pull/4963) (open, head `e3df2ce0d`, season packs added on review) carries the archive reader without the
-  toast and its two strings, which stay knuvio only. When it merges, keep the toast on top of the upstream code.
-- **Remove:** revert the three K-21 commits.
-
-## K-22 Same-name series' episodes told apart by air date and name (upstream PR #4991)
-
-- **Why:** #4883 drops bare names only when the newer namesake is far better known, and two series of one name can be
-  about equally known. Groups then post both without a year, so each series' list showed the other's episode.
-- **What:** [NuvioMedia/NuvioTV#4991](https://github.com/NuvioMedia/NuvioTV/pull/4991) (`871cb1c07`, `a6f23c6dc`),
-  cherry-picked unchanged. When another series of the name has the searched episode number, its episode and the
-  series' own are looked up on TMDB (best known first, at most three, waiting at most 1.5 s inside the existing 3 s).
-  A bare name that gives one episode's name goes to that series. Otherwise a release posted before an episode aired is
-  not that episode. One posted in the 90 days after a later namesake's episode aired is taken for it when that series
-  has at least half the votes. Later bare names are re-posts of either series, and go to the later one only when it has
-  twice the votes. Tagged and obfuscated names, and packs of several seasons, are decided as before.
-- **Files:** `core/usenet/{BuiltInUsenetService,NewznabProtocol}.kt` and their tests.
-- **Commits:** `1ae7ce046` onto `a3c398513` (1.2.0-beta.4+k.9), then `90ecd1c88` onto `4cddcb282` (after +k.11), both
-  without conflicts. The second keeps the older series' re-posts: a tester found the older series' season 1 Blu-ray
-  remuxes missing, because the later series' season 1 had aired before they were posted.
-- **Tested:** `:app:testFullDebugUnitTest --tests 'com.nuvio.tv.core.usenet.*'` passed: 236 tests, 0 failures, both
-  times. On the first commit, the first run crashed in the C2 compiler thread of the Microsoft OpenJDK 21 (unrelated
-  `NntpProviderTunerTest`); the rerun with `-XX:TieredStopAtLevel=1` passed.
-- **Upstream status:** upstream PR #4991 (open, draft at `a6f23c6dc`).
-- **Remove:** revert `90ecd1c88`, then `1ae7ce046`.
 - **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges a6f23c6dc..<new head> ^upstream/dev`).
