@@ -14,8 +14,8 @@ conflict. **Upstream files that knuvio edits** are the ones to watch:
 | `ui/screens/settings/UpdateChannelSettings.kt` (one line) | [K-12](#k-12-embedded-art-profile-and-compilation-status) |
 | Player screen, AutoSync preferences, status and settings | K-17 |
 | `PlayerRuntimeControllerSubtitleTiming.kt`, `PlayerRuntimeControllerTrackSelection.kt`, `PlayerSidecarSubtitles.kt`, `values{,-pt-rPT}/strings.xml` | K-21 |
-| `core/player/DolbyVision{ExtractorsFactory,MatroskaTransformer}.kt`, `core/player/dvmkv/MatroskaExtractor.java`, `cpp/dovi_bridge.cpp`, `DoviBridge.kt` | [K-23](#k-23-dolby-vision-rpu-metadata-in-stream-info-upstream-pr-5094), [K-24](#k-24-dv7-fel-handling-with-hybrid-hdr10-fallback-upstream-pr-5100), [K-25](#k-25-hdr10-to-dolby-vision-81-conversion) |
-| `PlayerRuntimeController{,Initialization,PlaybackEvents}.kt`, `DeviceLocalPlayerPreferences.kt`, `PlaybackSettings*.kt`, `PlaybackVideoSettings.kt`, `values/strings.xml` | K-23, K-24, K-25 |
+| `core/player/DolbyVision{ExtractorsFactory,MatroskaTransformer}.kt`, `core/player/dvmkv/MatroskaExtractor.java`, `cpp/dovi_bridge.cpp`, `DoviBridge.kt` | [K-24](#k-24-dv7-fel-handling-with-hybrid-hdr10-fallback-upstream-pr-5100), [K-25](#k-25-hdr10-to-dolby-vision-81-conversion) |
+| `PlayerRuntimeController{,Initialization,PlaybackEvents}.kt`, `DeviceLocalPlayerPreferences.kt`, `PlaybackSettings*.kt`, `PlaybackVideoSettings.kt`, `values/strings.xml` | K-24, K-25 |
 | `HevcHdr10PlusStripper.kt`, `HevcDvRpuStripper.kt`, `HardwareVideoDecoderSelector.kt`, `PlayerRuntimeControllerObservers.kt` | K-24, K-25 |
 
 Upstream status: **knuvio only** = not meant for upstream; **upstream PR #N** = proposed; **in upstream since X** = the change
@@ -28,10 +28,11 @@ Dropped because upstream now has them: K-07 built-in Usenet streaming (#4679), K
 K-13 result details (#4821), K-14 formatter templates (#4823), K-15 chapters with Play Next Episode (#4824), K-16 result
 ordering (#4926), K-18 episode calendar (#4945), K-19 same-name series (#4883), K-20 one-word series titles (#4957) and
 K-22 namesake air dates (#4991), all in 1.2.0-beta.5. K-21's archive reader is in 1.2.0-beta.5 too; only its toast stays.
-K-06 was never used.
+K-23 Dolby Vision RPU metadata (#5094) is in 1.2.0-beta.6, where K-24 and K-25 were rebased onto it in merge `56232ae17`. K-06 was
+never used.
 
-`main` followed release tags; the `f656d5452` dev merge made for `1.2.0-beta.4+k.1` is now contained in `1.2.0-beta.5`,
-which merged normally.
+`main` followed release tags; the `f656d5452` dev merge made for `1.2.0-beta.4+k.1` is contained in `1.2.0-beta.5`, and
+`1.2.0-beta.6` merged normally on 2026-12-09 with K-24 and K-25 rebased onto #5094.
 ---
 
 ## K-01 Branding: icons, banner, app name, wordmarks
@@ -160,23 +161,6 @@ which merged normally.
 
 - **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges a6f23c6dc..<new head> ^upstream/dev`).
 
-## K-23 Dolby Vision RPU metadata in stream info (upstream PR #5094)
-
-- **Why:** stream info and the playback diagnostics did not say which Dolby Vision profile, Profile 7 enhancement layer
-  (MEL or FEL) or content mapping version (CMv2.9 or CMv4.0) a stream carries. K-24 builds on this detection.
-- **What:** [NuvioMedia/NuvioTV#5094](https://github.com/NuvioMedia/NuvioTV/pull/5094) by kernexshadow (head
-  `19c502970`, merged into upstream `dev` as `358a6b63e` after `1.2.0-beta.5`): a light libdovi inspection of the first
-  RPUs in MKV and MP4/fMP4, without per-frame rewriting, shown in the Stream Info VIDEO section and stored with the
-  EL/CM fields in `LastPlaybackDiagnostics` for the Settings diagnostics card.
-- **Files:** new `core/player/DolbyVisionRpuMetadata.kt` and its tests (`DolbyVisionRpuMetadataTest`,
-  `MatroskaDolbyVisionRpuPeekTest`). Upstream files edited: `cpp/dovi_bridge.cpp`, `core/player/DoviBridge.kt`,
-  `core/player/DolbyVision{ExtractorsFactory,MatroskaTransformer}.kt`, `core/player/dvmkv/MatroskaExtractor.java`,
-  `ui/screens/player/{LastPlaybackDiagnostics,PlayerRuntimeController,PlayerRuntimeControllerInitialization,PlayerRuntimeControllerPlaybackEvents,PlayerUiState,StreamInfoOverlay}.kt`,
-  `ui/screens/settings/DiagnosticsCard.kt`, `values/strings.xml` (one string).
-- **Commits:** the cherry-pick of `19c502970` as `f5a7790c4`, with no conflicts.
-- **Remove:** revert K-25 and K-24 first, then `f5a7790c4`; or retire this entry once a release tag includes #5094.
-- **Upstream status:** upstream PR #5094, merged into `dev`; not yet in a release.
-
 ## K-24 DV7 FEL handling with hybrid HDR10+ fallback (upstream PR #5100)
 
 - **Why:** Profile 7 FEL MKV streams lose the full enhancement layer when converted to DV 8.1, and hybrid FEL streams
@@ -192,8 +176,9 @@ which merged normally.
   `ui/screens/player/PlayerRuntimeController{Initialization,PlaybackEvents}.kt`,
   `ui/screens/settings/{PlaybackSettingsModel,PlaybackSettingsScreen,PlaybackSettingsSections,PlaybackSettingsViewModel,PlaybackVideoSettings}.kt`,
   `values/strings.xml` (eight strings) and the tests `PlaybackSettingsOrganizationTest`, `DeviceLocalPlayerPreferencesTest`.
-- **Commits:** the cherry-picks of `9954c709d` and `5a3c263ca` as `201a7c3d8` and `7170718bd`, with no conflicts.
-- **Remove:** revert K-25 first, then `7170718bd` and `201a7c3d8`.
+- **Commits:** the cherry-picks of `9954c709d` and `5a3c263ca` as `201a7c3d8` and `7170718bd`, rebased onto
+  `1.2.0-beta.6` in merge `56232ae17`.
+- **Remove:** revert K-25 first, then the K-24 changes on top of the `1.2.0-beta.6` merge (`7170718bd` and `201a7c3d8`).
 - **Upstream status:** upstream PR #5100 (open draft, head `9954c709d`); `5a3c263ca` is a follow-up not yet on the PR.
 - **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges 5a3c263ca..<new head> ^upstream/dev`).
 
@@ -217,7 +202,8 @@ which merged normally.
   `ui/screens/player/{HardwareVideoDecoderSelector,PlayerRuntimeController,PlayerRuntimeControllerInitialization,PlayerRuntimeControllerObservers,PlayerRuntimeControllerPlaybackEvents}.kt`,
   the five `ui/screens/settings/Playback*` files of K-24 and `values/strings.xml` (eight strings after the DV7 FEL block).
 - **Commits:** the cherry-picks of `711dffd0c`, `bea93dc46`, `44346a55c`, `77c279808` and `5751a1628` as `b706742d3`,
-  `064d99acc`, `d65ce35cc`, `9ca8fbe12` and `37230a7e5`, with no conflicts.
-- **Remove:** revert `37230a7e5`, `9ca8fbe12`, `d65ce35cc`, `064d99acc` and `b706742d3`, in that order.
+  `064d99acc`, `d65ce35cc`, `9ca8fbe12` and `37230a7e5`, rebased onto `1.2.0-beta.6` in merge `56232ae17`.
+- **Remove:** revert `37230a7e5`, `9ca8fbe12`, `d65ce35cc`, `064d99acc` and `b706742d3`, in that order; resolve against
+  the `1.2.0-beta.6` merge where the context moved.
 - **Upstream status:** not yet proposed upstream (branch `feat/hdr10plus-to-dv81`, head `5751a1628`, on top of #5100).
 - **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges 5751a1628..<new head> ^upstream/dev`).
