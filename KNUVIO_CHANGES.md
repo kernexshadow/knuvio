@@ -165,22 +165,23 @@ never used.
 
 - **Why:** Profile 7 FEL MKV streams lose the full enhancement layer when converted to DV 8.1, and hybrid FEL streams
   that also carry HDR10+ can look better in native HDR10+ on a TV that supports it.
-- **What:** [NuvioMedia/NuvioTV#5100](https://github.com/NuvioMedia/NuvioTV/pull/5100) by kernexshadow (draft): a
+- **What:** [NuvioMedia/NuvioTV#5100](https://github.com/NuvioMedia/NuvioTV/pull/5100) by kernexshadow (open): a
   device-local "DV7 FEL Handling" setting (Off, "Prefer HDR10+ (hybrid FEL)", "HDR10 / HDR10+ (all FEL)"), active in
   the Auto and Convert to DV8.1 modes. An opt-in early peek of the leading Profile 7 RPU and HDR10+ SEI samples before
   `endTracks()` keeps MEL in Dolby Vision and routes FEL tracks by policy, per Matroska track, with late fallback on
-  unlaced HEVC IRAP keyframes. `5a3c263ca` keeps the deferred supplemental size prefix across an IOException resume.
+  unlaced HEVC IRAP keyframes. `5a3c263ca` keeps the deferred supplemental size prefix across an IOException resume;
+  `398442942` clarifies the Stream Info labels for DV base-layer and hybrid HDR10+ fallback.
 - **Files:** new tests `DolbyVisionFelFallbackTest`, `MatroskaDolbyVisionFelFallbackTest`. Upstream files edited:
   `core/player/{DolbyVisionExtractorsFactory,DolbyVisionMatroskaTransformer,DolbyVisionRpuMetadata,HevcDvRpuStripper,HevcHdr10PlusStripper}.kt`,
   `core/player/dvmkv/MatroskaExtractor.java`, `data/local/DeviceLocalPlayerPreferences.kt`,
   `ui/screens/player/PlayerRuntimeController{Initialization,PlaybackEvents}.kt`,
   `ui/screens/settings/{PlaybackSettingsModel,PlaybackSettingsScreen,PlaybackSettingsSections,PlaybackSettingsViewModel,PlaybackVideoSettings}.kt`,
   `values/strings.xml` (eight strings) and the tests `PlaybackSettingsOrganizationTest`, `DeviceLocalPlayerPreferencesTest`.
-- **Commits:** the cherry-picks of `9954c709d` and `5a3c263ca` as `201a7c3d8` and `7170718bd`, rebased onto
-  `1.2.0-beta.6` in merge `56232ae17`.
+- **Commits:** the cherry-picks of `9954c709d`, `5a3c263ca` and `398442942` as `201a7c3d8`, `7170718bd` and
+  `2f7586a05`, rebased onto `1.2.0-beta.6` in merge `56232ae17`.
 - **Remove:** revert K-25 first, then the K-24 changes on top of the `1.2.0-beta.6` merge (`7170718bd` and `201a7c3d8`).
-- **Upstream status:** upstream PR #5100 (open draft, head `9954c709d`); `5a3c263ca` is a follow-up not yet on the PR.
-- **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges 5a3c263ca..<new head> ^upstream/dev`).
+- **Upstream status:** upstream PR #5100 (open, head `398442942`); `5a3c263ca` is included in the branch.
+- **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges 398442942..<new head> ^upstream/dev`).
 
 ## K-25 HDR10+ to Dolby Vision 8.1 conversion
 
@@ -193,7 +194,7 @@ never used.
   decoded DV-only; a circuit breaker rebuilds the stream once as plain HEVC at the same position on a conversion or
   decoder failure. Stream info and the HDR label report the conversion. With the setting off nothing changes.
   `77c279808` adds a read-only libdovi JNI field dump and an instrumented test that checks the RPU serializer against
-  libdovi; `5751a1628` addresses the review findings.
+  libdovi; `5751a1628` addresses the review findings (same content as `005ccde22` on the rebased branch).
 - **Files:** new `core/player/{DolbyVisionLevelResolver,DolbyVisionProfile81RpuEncoder,Hdr10PlusSeiParser,Hdr10PlusToDolbyVisionMapper,HevcSpsColorParser,Hdr10PlusDv81Promotion,Hdr10PlusToDv81Config}.kt`,
   `ui/screens/player/{Hdr10PlusDv81DecoderSelection,Hdr10PlusDv81Playback}.kt`, their unit tests and
   `androidTest/.../DolbyVisionProfile81RpuEncoderLibdoviTest.kt`. Upstream files edited: `cpp/dovi_bridge.cpp`,
@@ -205,5 +206,6 @@ never used.
   `064d99acc`, `d65ce35cc`, `9ca8fbe12` and `37230a7e5`, rebased onto `1.2.0-beta.6` in merge `56232ae17`.
 - **Remove:** revert `37230a7e5`, `9ca8fbe12`, `d65ce35cc`, `064d99acc` and `b706742d3`, in that order; resolve against
   the `1.2.0-beta.6` merge where the context moved.
-- **Upstream status:** not yet proposed upstream (branch `feat/hdr10plus-to-dv81`, head `5751a1628`, on top of #5100).
-- **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges 5751a1628..<new head> ^upstream/dev`).
+- **Upstream status:** upstream PR #5126 (open, head `005ccde22`, rebased onto `dev` on top of #5100); its content
+  matches the cherry-picked `5751a1628`.
+- **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges 005ccde22..<new head> ^upstream/dev`).
