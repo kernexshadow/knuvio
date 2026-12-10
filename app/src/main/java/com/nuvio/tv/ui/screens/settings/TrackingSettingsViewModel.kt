@@ -47,6 +47,7 @@ data class TrackingSettingsUiState(
     val ratingSource: TrackingProviderId? = null,
     val availableRatingSources: List<TrackingProviderId> = emptyList(),
     val rateOnAllServices: Boolean = false,
+    val rateAfterWatching: Boolean = false,
     val isReady: Boolean = false
 ) {
     /** Rating on every service only means something while ratings are on and a second service takes them. */
@@ -89,7 +90,8 @@ internal fun trackingSettingsUiState(
     simklPreferences: SimklTrackingPreferences,
     ratingSource: TrackingProviderId? = null,
     availableRatingSources: (Set<TrackingProviderId>) -> List<TrackingProviderId> = { emptyList() },
-    rateOnAllServices: Boolean = false
+    rateOnAllServices: Boolean = false,
+    rateAfterWatching: Boolean = false
 ): TrackingSettingsUiState {
     if (connectedProviderIds == null) return TrackingSettingsUiState()
     val effective = effectiveTrackingSourceSelection(
@@ -106,6 +108,7 @@ internal fun trackingSettingsUiState(
         ratingSource = ratingSource?.takeIf { it in connectedProviderIds },
         availableRatingSources = availableRatingSources(connectedProviderIds),
         rateOnAllServices = rateOnAllServices,
+        rateAfterWatching = rateAfterWatching,
         isReady = true
     )
 }
@@ -154,14 +157,19 @@ class TrackingSettingsViewModel @Inject constructor(
                 )
             }
             // Paired for the same reason as the Simkl preferences: `combine` takes five typed flows.
-            val ratingPreferences = combine(trackingRatings.source, trackingRatings.rateOnAllServices, ::Pair)
+            val ratingPreferences = combine(
+                trackingRatings.source,
+                trackingRatings.rateOnAllServices,
+                trackingRatings.rateAfterWatching,
+                ::Triple
+            )
             combine(
                 sourceController.watchProgressSource,
                 sourceController.librarySourceMode,
                 connected,
                 simklPreferences,
                 ratingPreferences
-            ) { watchProgressSource, librarySourceMode, connectedProviderIds, preferences, (ratingSource, rateOnAllServices) ->
+            ) { watchProgressSource, librarySourceMode, connectedProviderIds, preferences, (ratingSource, rateOnAllServices, rateAfterWatching) ->
                 trackingSettingsUiState(
                     watchProgressSource = watchProgressSource,
                     librarySourceMode = librarySourceMode,
@@ -169,7 +177,8 @@ class TrackingSettingsViewModel @Inject constructor(
                     simklPreferences = preferences,
                     ratingSource = ratingSource,
                     availableRatingSources = trackingRatings::availableSources,
-                    rateOnAllServices = rateOnAllServices
+                    rateOnAllServices = rateOnAllServices,
+                    rateAfterWatching = rateAfterWatching
                 )
             }.collect { state ->
                 _uiState.value = state
@@ -201,6 +210,12 @@ class TrackingSettingsViewModel @Inject constructor(
     fun setRateOnAllServices(enabled: Boolean) {
         viewModelScope.launch {
             trackingRatings.setRateOnAllServices(enabled)
+        }
+    }
+
+    fun setRateAfterWatching(enabled: Boolean) {
+        viewModelScope.launch {
+            trackingRatings.setRateAfterWatching(enabled)
         }
     }
 

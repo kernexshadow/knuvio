@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -70,6 +72,7 @@ class TrackingRatings @Inject constructor(
 
     val source: StateFlow<TrackingProviderId?> = settings.ratingSource
     val rateOnAllServices: StateFlow<Boolean> = settings.rateOnAllServices
+    val rateAfterWatching: StateFlow<Boolean> = settings.rateAfterWatching
 
     fun observe(media: TrackingMediaReference): Flow<TrackingRatingState> =
         combine(
@@ -119,6 +122,14 @@ class TrackingRatings @Inject constructor(
         withTimeoutOrNull(SOURCE_APPLY_TIMEOUT_MS) { rateOnAllServices.first { it == enabled } }
     }
 
+    suspend fun setRateAfterWatching(enabled: Boolean) {
+        settings.setRateAfterWatching(enabled)
+        withTimeoutOrNull(SOURCE_APPLY_TIMEOUT_MS) { rateAfterWatching.first { it == enabled } }
+    }
+
+    /** Whether to offer a rating for [media] now that it has been watched to the end. */
+    suspend fun shouldAskAfterWatching(media: TrackingMediaReference): Boolean =
+        rateAfterWatching.value && shouldAskForRating(observe(media), AFTER_WATCH_SETTLE_MS)
     fun availableSources(connected: Set<TrackingProviderId>): List<TrackingProviderId> =
         providersById.keys.filter { it in connected }.sortedBy { it.ordinal }
 
@@ -153,6 +164,7 @@ class TrackingRatings @Inject constructor(
         const val MAX = 10
         private const val SOURCE_APPLY_TIMEOUT_MS = 2_000L
         private const val MIRROR_WAIT_MS = 3_000L
+        private const val AFTER_WATCH_SETTLE_MS = 1_200L
     }
 }
 
@@ -220,3 +232,18 @@ private suspend fun TrackingRatingProvider.save(
 }
 
 private const val TRACKING_RATINGS_TAG = "TrackingRatings"
+
+/**
+ * Whether a title should be offered for rating: the rating service takes it and holds no rating for it.
+ *
+ * A rating can arrive a moment after the page opens, for example once Trakt has matched an episode to
+ * its own numbering, so the states are followed for [settleMs] before deciding. Any rating seen in
+ * that time means the title is already rated and nothing is asked.
+ */
+internal suspend fun shouldAskForRating(states: Flow<TrackingRatingState>, settleMs: Long): Boolean {
+    var latest: TrackingRatingState? = null
+    val rated = withTimeoutOrNull(settleMs) {
+        states.onEach { latest = it }.firstOrNull { it.isAvailable && it.rating != null }
+    }
+    return rated == null && latest?.isAvailable == true
+}

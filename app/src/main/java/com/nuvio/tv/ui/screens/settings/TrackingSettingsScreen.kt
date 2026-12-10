@@ -242,7 +242,8 @@ fun TrackingSettingsContent(
             restoreFocusTarget = TrackingFocusTarget.RATINGS
             showRatingSourceDialog = true
         },
-        onRateOnAllServicesChange = trackingViewModel::setRateOnAllServices
+        onRateOnAllServicesChange = trackingViewModel::setRateOnAllServices,
+        onRateAfterWatchingChange = trackingViewModel::setRateAfterWatching
     )
 
     when (activeProvider) {
@@ -566,7 +567,8 @@ internal fun TrackingSettingsOverview(
     onMdbListLibraryListsClick: () -> Unit = {},
     ratingsFocusRequester: FocusRequester? = null,
     onRatingsClick: () -> Unit = {},
-    onRateOnAllServicesChange: (Boolean) -> Unit = {}
+    onRateOnAllServicesChange: (Boolean) -> Unit = {},
+    onRateAfterWatchingChange: (Boolean) -> Unit = {}
 ) {
     val listState = rememberLazyListState()
     val traktPresentation = traktConnectionPresentation(traktState)
@@ -701,6 +703,15 @@ internal fun TrackingSettingsOverview(
                                 checked = trackingState.rateOnAllServices,
                                 onToggle = { onRateOnAllServicesChange(!trackingState.rateOnAllServices) },
                                 modifier = Modifier.testTag(TrackingSettingsTestTags.RATINGS_ALL_SERVICES)
+                            )
+                        }
+                        if (trackingState.ratingSource != null) {
+                            SettingsToggleRow(
+                                title = stringResource(R.string.tracking_ratings_after_watching_title),
+                                subtitle = stringResource(R.string.tracking_ratings_after_watching_subtitle),
+                                checked = trackingState.rateAfterWatching,
+                                onToggle = { onRateAfterWatchingChange(!trackingState.rateAfterWatching) },
+                                modifier = Modifier.testTag(TrackingSettingsTestTags.RATE_AFTER_WATCHING)
                             )
                         }
                     }
@@ -998,4 +1009,5 @@ internal object TrackingSettingsTestTags {
     const val REWATCH_MODE = "tracking_simkl_rewatch_mode"
     const val RATINGS = "tracking_source_ratings"
     const val RATINGS_ALL_SERVICES = "tracking_source_ratings_all_services"
+    const val RATE_AFTER_WATCHING = "tracking_rate_after_watching"
 }
