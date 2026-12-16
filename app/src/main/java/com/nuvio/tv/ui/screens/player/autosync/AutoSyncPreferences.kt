@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.asStateFlow
 internal object AutoSyncPreferences {
     private const val PREFS_NAME = "nuvio_tv_autosync"
     private const val KEY_ENABLED = "automatic_subtitle_sync_enabled"
-    private const val KEY_AGGRESSIVE_MODE = "automatic_subtitle_sync_aggressive_mode"
     private const val KEY_SYNC_TOLERANCE_MS = "automatic_subtitle_sync_tolerance_ms"
     private const val KEY_OSD_ENABLED = "automatic_subtitle_sync_osd_enabled"
     private const val KEY_OSD_TRANSPARENCY = "automatic_subtitle_sync_osd_transparency"
@@ -33,10 +32,6 @@ internal object AutoSyncPreferences {
     /** [enabled] as Compose state, so the settings list can show the dependent rows only when on. */
     private val _enabledState = mutableStateOf(true)
     val enabledState: State<Boolean> get() = _enabledState
-
-    /** Thorough search: stop only on a stronger match; the applied match is gated the same. */
-    private val _aggressiveMode = MutableStateFlow(true)
-    val aggressiveMode: StateFlow<Boolean> = _aggressiveMode.asStateFlow()
 
     /** Keep the original timing when the needed correction is at most this; 0 disables it. */
     val syncToleranceOptionsMs = listOf(0, 100, 200, 300, 400, 500)
@@ -65,7 +60,6 @@ internal object AutoSyncPreferences {
             val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             _enabled.value = prefs.getBoolean(KEY_ENABLED, true)
             _enabledState.value = _enabled.value
-            _aggressiveMode.value = prefs.getBoolean(KEY_AGGRESSIVE_MODE, true)
             _syncToleranceMs.value = prefs.getInt(KEY_SYNC_TOLERANCE_MS, DEFAULT_SYNC_TOLERANCE_MS)
                 .takeIf { it in syncToleranceOptionsMs } ?: DEFAULT_SYNC_TOLERANCE_MS
             _osdEnabled.value = prefs.getBoolean(KEY_OSD_ENABLED, false)
@@ -78,17 +72,6 @@ internal object AutoSyncPreferences {
     fun isEnabled(context: Context): Boolean {
         ensureLoaded(context)
         return _enabled.value
-    }
-
-    fun setAggressiveMode(context: Context, enabled: Boolean) {
-        ensureLoaded(context)
-        if (_aggressiveMode.value == enabled) return
-        _aggressiveMode.value = enabled
-        context.applicationContext
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(KEY_AGGRESSIVE_MODE, enabled)
-            .apply()
     }
 
     fun setEnabled(context: Context, enabled: Boolean) {

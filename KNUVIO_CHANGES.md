@@ -17,7 +17,7 @@ conflict. **Upstream files that knuvio edits** are the ones to watch:
 | `core/player/DolbyVision{ExtractorsFactory,MatroskaTransformer}.kt`, `core/player/dvmkv/MatroskaExtractor.java`, `cpp/dovi_bridge.cpp`, `DoviBridge.kt` | [K-24](#k-24-dv7-fel-handling-with-hybrid-hdr10-fallback-upstream-pr-5100), [K-25](#k-25-hdr10-to-dolby-vision-81-conversion) |
 | `PlayerRuntimeController{,Initialization,PlaybackEvents}.kt`, `DeviceLocalPlayerPreferences.kt`, `PlaybackSettings*.kt`, `PlaybackVideoSettings.kt`, `values/strings.xml` | K-24, K-25 |
 | `HevcHdr10PlusStripper.kt`, `HevcDvRpuStripper.kt`, `HardwareVideoDecoderSelector.kt`, `PlayerRuntimeControllerObservers.kt` | K-24, K-25 |
-| Usenet service/settings files, `SubtitleSelectionOverlay.kt`, `SearchScreen.kt`, `ImeTeardownKeyBypass.kt`, tracking/ratings files | K-26 |
+| Tracking/ratings files (`TrackingRatings.kt`, `TraktSettingsDataStore.kt`, `MetaDetailsScreen.kt`, `NuvioNavHost.kt`, `TrackingSettings*.kt`) | K-26 |
 
 Upstream status: **knuvio only** = not meant for upstream; **upstream PR #N** = proposed; **in upstream since X** = the change
 can be dropped from knuvio after merging X.
@@ -33,7 +33,9 @@ K-23 Dolby Vision RPU metadata (#5094) is in 1.2.0-beta.6, where K-24 and K-25 w
 never used.
 
 `main` followed release tags; the `f656d5452` dev merge made for `1.2.0-beta.4+k.1` is contained in `1.2.0-beta.5`, and
-`1.2.0-beta.6` merged normally on 2026-12-09 with K-24 and K-25 rebased onto #5094.
+`1.2.0-beta.6` merged normally on 2026-12-09 with K-24 and K-25 rebased onto #5094. `1.2.0-beta.7` (2026-12-16) contains
+#5030, #5159 and #5167, so those parts of K-26 were dropped; it also removed the "Thorough Auto Sync Search" toggle, and
+the merge keeps K-17's on-screen status rows in its place.
 ---
 
 ## K-01 Branding: icons, banner, app name, wordmarks
@@ -145,6 +147,8 @@ never used.
 - **Files:** `PlayerScreen.kt`, `player/autosync/AutoSync{Preferences,StatusOsd,SyncedLabel}.kt`,
   `AutoSyncSettingsItems.kt`, and English and Portuguese (Portugal) strings.
 - **Upstream status:** [#4929](https://github.com/NuvioMedia/NuvioTV/pull/4929) is open at `49903c9d4`.
+- **Watch:** `1.2.0-beta.7` removed the thorough-search toggle from `AutoSyncSettingsItems.kt`; the OSD rows now follow
+  the tolerance slider directly, and its strings sit next to upstream's subtitle-sync panel strings.
 - **Remove:** reverse the upstream diff from `21c0e2475` to `49903c9d4` or retire this entry once a release includes it.
 
 ## K-21 Toast for an unreadable subtitle archive
@@ -211,35 +215,22 @@ never used.
   matches the cherry-picked `5751a1628`.
 - **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges 005ccde22..<new head> ^upstream/dev`).
 
-## K-26 Upstream PRs shipped after 1.2.0-beta.6
+## K-26 Rating PRs shipped after 1.2.0-beta.6
 
-- **Why:** `1.2.0-beta.6` was cut before these PRs merged or opened, and the user asked for a knuvio revision that
-  carries their latest work without waiting for the next upstream release.
-- **What:** [NuvioMedia/NuvioTV#5030](https://github.com/NuvioMedia/NuvioTV/pull/5030) per-indexer User-Agents,
-  categories and timeout for the built-in Usenet indexers; [#5159](https://github.com/NuvioMedia/NuvioTV/pull/5159)
-  throttles held D-pad repeats in the subtitle lists; [#5167](https://github.com/NuvioMedia/NuvioTV/pull/5167) keeps
-  D-pad keys away from a dying IME after leaving search on Chromecast with Google TV; [#5173](https://github.com/NuvioMedia/NuvioTV/pull/5173)
-  adds "Rate on all connected services" and [#5176](https://github.com/NuvioMedia/NuvioTV/pull/5176) adds "Rate after
-  watching". The two ratings PRs touch the same files and were merged into one state by hand: `TrackingRatings` carries
-  both flows, setters and the after-watch prompt rule, `TraktSettingsDataStore` both preferences, and the tracking screen
-  both toggles, so keep both halves when resolving a conflict. The #5030 rename of `usenet_title_search_filters` left
-  orphan `hu` and `sr-Latn` translations that `dev` had already dropped; this revision removes them so the release lint
-  stays green.
-- **Files:** Usenet `core/usenet/{BuiltInUsenetService,NewznabProtocol,UsenetSidecar,UsenetSources}.kt`,
-  `core/server/Usenet{SourcesConfigServer,SourcesWebPage}.kt`,
-  `ui/screens/settings/Usenet{SourcesCard,SettingsCard,SettingsScreen}.kt`, `values{,-fr}/usenet_sources.xml` and the
-  Usenet tests of #5030; `ui/screens/player/SubtitleSelectionOverlay.kt` (#5159); `ui/screens/search/SearchScreen.kt`,
-  new `ui/util/ImeTeardownKeyBypass.kt` and its test (#5167); `core/tracking/TrackingRatings.kt`,
-  `data/local/TraktSettingsDataStore.kt`, `ui/screens/detail/{MetaDetailsScreen,RatingPanel,RatingViewModel}.kt`, new
-  `ui/screens/detail/AfterWatchRating.kt`, `ui/navigation/NuvioNavHost.kt`,
-  `ui/screens/settings/TrackingSettings{Screen,ViewModel}.kt`, `values/strings_ratings.xml` and the tracking tests
-  (#5173/#5176).
-- **Commits:** `c463c8655` (#5030), `6b8030e61` (#5159), `79fccc92c` (#5167), `143fdb282` and `7f2a9bfce` (#5173),
-  `765a0799e` (#5176, with the union resolution) and `f358d6ee9` (orphan translation cleanup).
-- **Remove:** revert `765a0799e`, `7f2a9bfce`, `143fdb282`, `79fccc92c`, `6b8030e61` and `c463c8655`, in that order,
-  once the upstream release in use already contains each PR; drop only one of the two tracking halves if a future
-  release includes one feature without the other.
-- **Upstream status:** #5030, #5159 and #5167 merged into `dev` after `1.2.0-beta.6`; #5173 and #5176 are open.
-- **Watch:** for the open tracking PRs, cherry-pick new commits
-  (`git rev-list --reverse --no-merges 5173-head..<new head> ^upstream/dev`, same for #5176) and fold them into the
-  combined resolution instead of reverting it.
+- **Why:** the user asked for a knuvio revision carrying their latest work without waiting for the next upstream release.
+  #5030, #5159 and #5167 were part of this entry too; they are in `1.2.0-beta.7`, where the merged files match upstream.
+- **What:** [NuvioMedia/NuvioTV#5173](https://github.com/NuvioMedia/NuvioTV/pull/5173) adds "Rate on all connected
+  services" and [#5176](https://github.com/NuvioMedia/NuvioTV/pull/5176) adds "Rate after watching". The two PRs touch the
+  same files and were merged into one state by hand: `TrackingRatings` carries both flows, setters and the after-watch
+  prompt rule, `TraktSettingsDataStore` both preferences, and the tracking screen both toggles, so keep both halves when
+  resolving a conflict.
+- **Files:** `core/tracking/TrackingRatings.kt`, `data/local/TraktSettingsDataStore.kt`,
+  `ui/screens/detail/{MetaDetailsScreen,RatingPanel,RatingViewModel}.kt`, new `ui/screens/detail/AfterWatchRating.kt`,
+  `ui/navigation/NuvioNavHost.kt`, `ui/screens/settings/TrackingSettings{Screen,ViewModel}.kt`,
+  `values/strings_ratings.xml` and the tracking tests.
+- **Commits:** `143fdb282` and `7f2a9bfce` (#5173), `765a0799e` (#5176, with the union resolution).
+- **Remove:** revert `765a0799e`, `7f2a9bfce` and `143fdb282`, in that order, once the upstream release in use contains
+  both PRs; drop only one of the two halves if a release includes one feature without the other.
+- **Upstream status:** #5173 (head `c0c8ffe50`) and #5176 (head `c00332606`) are open.
+- **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges c0c8ffe50..<new head> ^upstream/dev`, and from
+  `c00332606` for #5176) and fold them into the combined resolution instead of reverting it.
