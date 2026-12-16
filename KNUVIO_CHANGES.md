@@ -18,6 +18,7 @@ conflict. **Upstream files that knuvio edits** are the ones to watch:
 | `PlayerRuntimeController{,Initialization,PlaybackEvents}.kt`, `DeviceLocalPlayerPreferences.kt`, `PlaybackSettings*.kt`, `PlaybackVideoSettings.kt`, `values/strings.xml` | K-24, K-25 |
 | `HevcHdr10PlusStripper.kt`, `HevcDvRpuStripper.kt`, `HardwareVideoDecoderSelector.kt`, `PlayerRuntimeControllerObservers.kt` | K-24, K-25 |
 | Tracking/ratings files (`TrackingRatings.kt`, `TraktSettingsDataStore.kt`, `MetaDetailsScreen.kt`, `NuvioNavHost.kt`, `TrackingSettings*.kt`) | K-26 |
+| `core/usenet/UsenetSidecar.kt`, `ui/screens/player/PlayerDebugStatsOverlay.kt` | [K-27](#k-27-usenet-engine-memory-and-provider-in-the-stats-hud-upstream-pr-5284) |
 
 Upstream status: **knuvio only** = not meant for upstream; **upstream PR #N** = proposed; **in upstream since X** = the change
 can be dropped from knuvio after merging X.
@@ -234,3 +235,14 @@ the merge keeps K-17's on-screen status rows in its place.
 - **Upstream status:** #5173 (head `c0c8ffe50`) and #5176 (head `c00332606`) are open.
 - **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges c0c8ffe50..<new head> ^upstream/dev`, and from
   `c00332606` for #5176) and fold them into the combined resolution instead of reverting it.
+
+## K-27 Usenet engine memory and provider in the stats HUD (upstream PR #5284)
+
+- **Why:** requested by a user on 2026-12-16, after the PR merged into `dev` after `1.2.0-beta.7` was cut.
+- **What:** [NuvioMedia/NuvioTV#5284](https://github.com/NuvioMedia/NuvioTV/pull/5284) shows the Usenet engine's memory
+  use and the active provider in the player stats HUD.
+- **Files:** `core/usenet/UsenetSidecar.kt`, `ui/screens/player/PlayerDebugStatsOverlay.kt`, new test
+  `core/usenet/UsenetEngineMemoryTest.kt`. They match upstream `dev` at merge `48b83996d`.
+- **Commits:** `acf8ef289` (cherry-pick of `54f96260e`).
+- **Remove:** drop the entry once a release includes #5284; otherwise revert `acf8ef289`.
+- **Upstream status:** merged into `dev` on 2026-12-16 (`48b83996d`), not yet in a release.
