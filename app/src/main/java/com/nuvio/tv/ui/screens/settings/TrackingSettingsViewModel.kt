@@ -44,6 +44,8 @@ data class TrackingSettingsUiState(
     val simklRewatchMode: SimklRewatchMode = SimklRewatchMode.Default,
     val simklWatchedThresholdPercent: Int =
         TraktSettingsDataStore.DEFAULT_SIMKL_WATCHED_THRESHOLD_PERCENT,
+    val mdbListWatchedThresholdPercent: Int =
+        TraktSettingsDataStore.DEFAULT_MDBLIST_WATCHED_THRESHOLD_PERCENT,
     val ratingSource: TrackingProviderId? = null,
     val availableRatingSources: List<TrackingProviderId> = emptyList(),
     val rateOnAllServices: Boolean = false,
@@ -71,7 +73,8 @@ data class TrackingSettingsUiState(
 internal data class SimklTrackingPreferences(
     val animeIdPreference: SimklAnimeIdPreference = SimklAnimeIdPreference.DEFAULT,
     val rewatchMode: SimklRewatchMode = SimklRewatchMode.Default,
-    val watchedThresholdPercent: Int = TraktSettingsDataStore.DEFAULT_SIMKL_WATCHED_THRESHOLD_PERCENT
+    val watchedThresholdPercent: Int = TraktSettingsDataStore.DEFAULT_SIMKL_WATCHED_THRESHOLD_PERCENT,
+    val mdbListWatchedThresholdPercent: Int = TraktSettingsDataStore.DEFAULT_MDBLIST_WATCHED_THRESHOLD_PERCENT
 )
 
 /**
@@ -105,6 +108,7 @@ internal fun trackingSettingsUiState(
         simklAnimeIdPreference = simklPreferences.animeIdPreference,
         simklRewatchMode = simklPreferences.rewatchMode,
         simklWatchedThresholdPercent = simklPreferences.watchedThresholdPercent,
+        mdbListWatchedThresholdPercent = simklPreferences.mdbListWatchedThresholdPercent,
         ratingSource = ratingSource?.takeIf { it in connectedProviderIds },
         availableRatingSources = availableRatingSources(connectedProviderIds),
         rateOnAllServices = rateOnAllServices,
@@ -148,12 +152,14 @@ class TrackingSettingsViewModel @Inject constructor(
             val simklPreferences = combine(
                 settingsDataStore.simklAnimeIdPreference,
                 settingsDataStore.simklRewatchMode,
-                settingsDataStore.simklWatchedThresholdPercent
-            ) { animeIdPreference, rewatchMode, watchedThresholdPercent ->
+                settingsDataStore.simklWatchedThresholdPercent,
+                settingsDataStore.mdbListWatchedThresholdPercent
+            ) { animeIdPreference, rewatchMode, watchedThresholdPercent, mdbListWatchedThresholdPercent ->
                 SimklTrackingPreferences(
                     animeIdPreference = animeIdPreference,
                     rewatchMode = rewatchMode,
-                    watchedThresholdPercent = watchedThresholdPercent
+                    watchedThresholdPercent = watchedThresholdPercent,
+                    mdbListWatchedThresholdPercent = mdbListWatchedThresholdPercent
                 )
             }
             // Paired for the same reason as the Simkl preferences: `combine` takes five typed flows.
@@ -269,6 +275,14 @@ class TrackingSettingsViewModel @Inject constructor(
     fun setSimklWatchedThresholdPercent(percent: Int) {
         viewModelScope.launch {
             settingsDataStore.setSimklWatchedThresholdPercent(
+                coerceSimklWatchedThresholdPercent(percent)
+            )
+        }
+    }
+
+    fun setMdbListWatchedThresholdPercent(percent: Int) {
+        viewModelScope.launch {
+            settingsDataStore.setMdbListWatchedThresholdPercent(
                 coerceSimklWatchedThresholdPercent(percent)
             )
         }
