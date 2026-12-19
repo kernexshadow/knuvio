@@ -19,6 +19,7 @@ conflict. **Upstream files that knuvio edits** are the ones to watch:
 | `HevcHdr10PlusStripper.kt`, `HevcDvRpuStripper.kt`, `HardwareVideoDecoderSelector.kt`, `PlayerRuntimeControllerObservers.kt` | K-24, K-25 |
 | Tracking/ratings files (`TrackingRatings.kt`, `TraktSettingsDataStore.kt`, `MetaDetailsScreen.kt`, `NuvioNavHost.kt`, `TrackingSettings*.kt`) | K-26 |
 | `core/usenet/UsenetSidecar.kt`, `ui/screens/player/PlayerDebugStatsOverlay.kt` | [K-27](#k-27-usenet-engine-memory-and-provider-in-the-stats-hud-upstream-pr-5284) |
+| `core/di/NetworkModule.kt`, `data/repository/SimklIdResolver.kt`, `data/simkl/{AndroidSimklAuthStorage,OkHttpSimklEngine,SimklApiClient,SimklApiMetadata,SimklAuthModels,SimklAuthRepository,SimklAuthStorage,SimklSyncRepository}.kt`, `ui/screens/settings/{SimklSettingsConnectionPolicy,SimklSettingsViewModel,TrackingProviderDialogs,TrackingSettingsScreen}.kt`, `values/strings.xml`, `local.example.properties` | [K-28](#k-28-simkl-auth-v2-dual-client-support-upstream-pr-5082) |
 
 Upstream status: **knuvio only** = not meant for upstream; **upstream PR #N** = proposed; **in upstream since X** = the change
 can be dropped from knuvio after merging X.
@@ -246,3 +247,13 @@ the merge keeps K-17's on-screen status rows in its place.
 - **Commits:** `acf8ef289` (cherry-pick of `54f96260e`).
 - **Remove:** drop the entry once a release includes #5284; otherwise revert `acf8ef289`.
 - **Upstream status:** merged into `dev` on 2026-12-16 (`48b83996d`), not yet in a release.
+
+## K-28 Simkl AUTH V2 dual-client support (upstream PR #5082)
+
+- **Why:** Simkl is retiring AUTH V1 around April 2027; the PR moves new sign-ins to AUTH V2 device flow with refresh tokens while keeping existing V1 sessions valid, and adds a V1-to-V2 reconnect flow.
+- **What:** [NuvioMedia/NuvioTV#5082](https://github.com/NuvioMedia/NuvioTV/pull/5082) by kernexshadow (open, head `ce53cd444`): adds the optional `SIMKL_V2_CLIENT_ID` build field (`SIMKL_CLIENT_ID` stays as V1 and fallback), RFC 8628 device flow (`/oauth2/device`, `/oauth2/token`), encrypted refresh-token rotation and revocation (`/oauth2/revoke`), proactive/reactive refresh in `SimklApiClient`, cancellable `OkHttpSimklEngine`, and the Settings → Tracking reconnect card for V1 sessions. Without `SIMKL_V2_CLIENT_ID` in `local.properties`/CI secrets the app keeps using AUTH V1 unchanged.
+- **Files:** `app/build.gradle.kts` (one line), `local.example.properties`, `core/di/NetworkModule.kt`, `data/repository/SimklIdResolver.kt`, `data/simkl/{AndroidSimklAuthStorage,OkHttpSimklEngine,SimklApiClient,SimklApiMetadata,SimklAuthModels,SimklAuthRepository,SimklAuthStorage,SimklSyncRepository}.kt`, `ui/screens/settings/{SimklSettingsConnectionPolicy,SimklSettingsViewModel,TrackingProviderDialogs,TrackingSettingsScreen}.kt`, `values/strings.xml`, and their tests (`OkHttpSimklEngineTest`, `SimklApiClientTest`, `SimklAuthRepositoryTest`, `SimklSyncRepositoryStorageTest`, `SimklSettingsConnectionPolicyTest`).
+- **Commits:** `8e6448cca` (cherry-pick of `ce53cd444`). Conflict in `SimklSyncRepository.refreshSnapshot` keeps upstream's `382c1e531` behavior (a failed load stays visible until the retry succeeds) alongside the PR's pending-reconnect reconciliation; the imports in `SimklSyncRepositoryStorageTest` are merged.
+- **Remove:** drop the entry once an upstream release includes #5082; otherwise revert `8e6448cca`.
+- **Upstream status:** upstream PR #5082 (open, head `ce53cd444`, conflicting with `dev` on 2026-12-19).
+- **Watch:** cherry-pick new PR commits when the branch is reset/rebased; add `SIMKL_V2_CLIENT_ID` to `KNUVIO_LOCAL_PROPERTIES_BASE64` (and `KNUVIO_LOCAL_DEV_PROPERTIES_BASE64` for dev builds) once the V2 app registration is ready.
