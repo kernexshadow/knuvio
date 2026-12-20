@@ -1533,7 +1533,7 @@ fun PlayerScreen(
 
         // AutoSync status (bottom-left), when turned on; hidden while controls or panels cover it,
         // and lifted above the skip button that shares the corner. A new video or source starts over.
-        val autoSyncOsdSkipClearance = with(LocalDensity.current) { skipClearancePx.toDp() }
+        val autoSyncOsdSkipClearance = with(LocalDensity.current) { skipClearancePx.floatValue.toDp() }
         val autoSyncOsdBottomPadding by animateDpAsState(
             targetValue = if (skipButtonActuallyVisible) {
                 maxOf(NuvioTheme.spacing.xl, autoSyncOsdSkipClearance)
