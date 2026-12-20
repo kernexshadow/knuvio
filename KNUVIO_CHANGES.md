@@ -37,7 +37,9 @@ never used.
 `main` followed release tags; the `f656d5452` dev merge made for `1.2.0-beta.4+k.1` is contained in `1.2.0-beta.5`, and
 `1.2.0-beta.6` merged normally on 2026-12-09 with K-24 and K-25 rebased onto #5094. `1.2.0-beta.7` (2026-12-16) contains
 #5030, #5159 and #5167, so those parts of K-26 were dropped; it also removed the "Thorough Auto Sync Search" toggle, and
-the merge keeps K-17's on-screen status rows in its place.
+the merge keeps K-17's on-screen status rows in its place. `1.2.0-beta.9` merged on 2026-12-20; its only conflict was the
+`LibassRenderMode` import in `PlayerSidecarSubtitles.kt`, where both imports are kept, and none of the open PR entries above
+reached that release.
 ---
 
 ## K-01 Branding: icons, banner, app name, wordmarks
