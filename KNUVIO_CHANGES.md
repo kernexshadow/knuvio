@@ -20,6 +20,7 @@ conflict. **Upstream files that knuvio edits** are the ones to watch:
 | Tracking/ratings files (`TrackingRatings.kt`, `TraktSettingsDataStore.kt`, `MetaDetailsScreen.kt`, `NuvioNavHost.kt`, `TrackingSettings*.kt`) | K-26 |
 | `core/usenet/UsenetSidecar.kt`, `ui/screens/player/PlayerDebugStatsOverlay.kt` | [K-27](#k-27-usenet-engine-memory-and-provider-in-the-stats-hud-upstream-pr-5284) |
 | `core/di/NetworkModule.kt`, `data/repository/SimklIdResolver.kt`, `data/simkl/{AndroidSimklAuthStorage,OkHttpSimklEngine,SimklApiClient,SimklApiMetadata,SimklAuthModels,SimklAuthRepository,SimklAuthStorage,SimklSyncRepository}.kt`, `ui/screens/settings/{SimklSettingsConnectionPolicy,SimklSettingsViewModel,TrackingProviderDialogs,TrackingSettingsScreen}.kt`, `values/strings.xml`, `local.example.properties` | [K-28](#k-28-simkl-auth-v2-dual-client-support-upstream-pr-5082) |
+| `PlayerRuntimeControllerMpv.kt` | [K-29](#k-29-restore-default-seekparameters-after-exoplayer-seeks-upstream-pr-5387) |
 
 Upstream status: **knuvio only** = not meant for upstream; **upstream PR #N** = proposed; **in upstream since X** = the change
 can be dropped from knuvio after merging X.
@@ -260,3 +261,17 @@ PR entries above reached that release.
 - **Remove:** drop the entry once an upstream release includes #5082; otherwise revert `8e6448cca`.
 - **Upstream status:** upstream PR #5082 (open, head `ce53cd444`, conflicting with `dev` on 2026-12-19).
 - **Watch:** cherry-pick new PR commits when the branch is reset/rebased; add `SIMKL_V2_CLIENT_ID` to `KNUVIO_LOCAL_PROPERTIES_BASE64` (and `KNUVIO_LOCAL_DEV_PROPERTIES_BASE64` for dev builds) once the V2 app registration is ready.
+
+## K-29 Restore default SeekParameters after ExoPlayer seeks (upstream PR #5387)
+
+- **Why:** `seekPlaybackTo()` set the requested `SeekParameters` and never restored them, so raw `seekTo()` calls afterwards
+  (the 1 ms nudge after an audio track change, error recovery, resume, stall watchdog) reused the last user seek mode; a
+  stale `NEXT_SYNC` made an audio track change jump to the next keyframe on media with long GOPs.
+- **What:** [NuvioMedia/NuvioTV#5387](https://github.com/NuvioMedia/NuvioTV/pull/5387) by kernexshadow (open, head
+  `1cca6d24a`) resets `SeekParameters` to `SeekParameters.DEFAULT` right after the ExoPlayer seek in `seekPlaybackTo()`.
+- **Files:** `ui/screens/player/PlayerRuntimeControllerMpv.kt`, new test
+  `ui/screens/player/PlayerSeekParametersTest.kt`.
+- **Commits:** `2beac4321` (cherry-pick of `1cca6d24a`).
+- **Remove:** drop the entry once an upstream release includes #5387; otherwise revert `2beac4321`.
+- **Upstream status:** upstream PR #5387 (open, head `1cca6d24a`).
+- **Watch:** cherry-pick new PR commits when the branch changes (`git rev-list --reverse --no-merges 1cca6d24a..<new head> ^upstream/dev`).
