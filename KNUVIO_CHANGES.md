@@ -77,7 +77,7 @@ PR entries above reached that release.
 
 - **Why:** follow upstream releases without manual work, and publish signed APKs.
 - **What:** `.github/workflows/knuvio-sync-release.yml`: scheduled merge of upstream release tags, manual `+k.N` revision builds,
-  versionName stamping, disabling inherited workflows, signed release build and GitHub release. Details in `.claude/CLAUDE.md`.
+  versionName stamping, disabling inherited workflows, signed release build and GitHub release.
 - **Files:** `.github/workflows/knuvio-sync-release.yml`.
 - **Commits:** `08f38f567`, `2ce5024ec`, `d89acd56a`, `720c09f89`.
 - **Remove:** delete the workflow; releases then have to be built by hand.
@@ -86,7 +86,8 @@ PR entries above reached that release.
 ## K-04 Project notes
 
 - **Why:** keep how knuvio works, and why each change exists, next to the code.
-- **Files:** `.claude/CLAUDE.md` (force-added: upstream's `.gitignore` ignores `CLAUDE.md`), `KNUVIO_CHANGES.md`.
+- **Files:** `KNUVIO_CHANGES.md`. Working notes live in the local `AGENTS.md`, which upstream's `.gitignore` ignores.
+  `.claude/CLAUDE.md` was removed on 2026-12-21: it was outdated and kept `AGENTS.md` from being read.
 - **Upstream status:** knuvio only.
 
 ## K-05 knuvio revisions in the updater
