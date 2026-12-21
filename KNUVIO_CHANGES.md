@@ -21,6 +21,7 @@ conflict. **Upstream files that knuvio edits** are the ones to watch:
 | `core/usenet/UsenetSidecar.kt`, `ui/screens/player/PlayerDebugStatsOverlay.kt` | [K-27](#k-27-usenet-engine-memory-and-provider-in-the-stats-hud-upstream-pr-5284) |
 | `core/di/NetworkModule.kt`, `data/repository/SimklIdResolver.kt`, `data/simkl/{AndroidSimklAuthStorage,OkHttpSimklEngine,SimklApiClient,SimklApiMetadata,SimklAuthModels,SimklAuthRepository,SimklAuthStorage,SimklSyncRepository}.kt`, `ui/screens/settings/{SimklSettingsConnectionPolicy,SimklSettingsViewModel,TrackingProviderDialogs,TrackingSettingsScreen}.kt`, `values/strings.xml`, `local.example.properties` | [K-28](#k-28-simkl-auth-v2-dual-client-support-upstream-pr-5082) |
 | `PlayerRuntimeControllerMpv.kt` | [K-29](#k-29-restore-default-seekparameters-after-exoplayer-seeks-upstream-pr-5387) |
+| `ui/components/LaunchAnimation.kt`, `ui/components/LaunchAnimationGpu.kt` | [K-30](#k-30-low-ram-startup-launch-animation-and-surface-fallback-upstream-pr-5392) |
 
 Upstream status: **knuvio only** = not meant for upstream; **upstream PR #N** = proposed; **in upstream since X** = the change
 can be dropped from knuvio after merging X.
@@ -275,3 +276,20 @@ PR entries above reached that release.
 - **Remove:** drop the entry once an upstream release includes #5387; otherwise revert `2beac4321`.
 - **Upstream status:** upstream PR #5387 (open, head `1cca6d24a`).
 - **Watch:** cherry-pick new PR commits when the branch changes (`git rev-list --reverse --no-merges 1cca6d24a..<new head> ^upstream/dev`).
+
+## K-30 Low-RAM startup launch animation and surface fallback (upstream PR #5392)
+
+- **Why:** low-RAM Android 11 TVs (about 2 GB / 1.75 GB visible, 32-bit ARM, Mali-G52) crashed on cold start in
+  `1.2.0-beta.9` with `EGL_BAD_ALLOC (12291)` in `RenderThread` (`EglManager::swapBuffers`) when the hardware
+  `SurfaceView` launch splash allocated a second full-screen 1080p swapchain concurrently with Home.
+- **What:** [NuvioMedia/NuvioTV#5392](https://github.com/NuvioMedia/NuvioTV/pull/5392) by kernexshadow (open, head
+  `07f3d3462`, fixes #5365) uses the in-window `WindowLaunchAnimation` path when `ActivityManager.isLowRamDevice`, total
+  RAM is below 2.5 GiB, or `ActivityManager` is unavailable; commits `surface_started`/`surface_disabled` synchronously
+  on `Dispatchers.IO`, rolls back early/superseded sessions, removes the `SurfaceHolder.Callback` on release and delays
+  clearing `surface_started` by 1.5 s after disposal so teardown and Home `swapBuffers` crashes still trigger fallback.
+- **Files:** `ui/components/LaunchAnimation.kt`, `ui/components/LaunchAnimationGpu.kt`, new test
+  `ui/components/LaunchAnimationGpuTest.kt`.
+- **Commits:** `ef6218a5a` (cherry-pick of `07f3d3462`).
+- **Remove:** drop the entry once an upstream release includes #5392; otherwise revert `ef6218a5a`.
+- **Upstream status:** upstream PR #5392 (open, head `07f3d3462`).
+- **Watch:** cherry-pick new PR commits when the branch changes (`git rev-list --reverse --no-merges 07f3d3462..<new head> ^upstream/dev`).
