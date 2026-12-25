@@ -47,7 +47,8 @@ PR entries above reached that release.
 `MatroskaExtractor.java` and in the imports of `HardwareVideoDecoderSelector.kt`, and with the full-buffer rebuild in
 `scheduleDeferredPlayerReinitialize`. Both sides are kept: upstream's `analyzePendingTracksEarly` (DTS and DV primer) runs
 before the DV7 FEL and HDR10+ scans, each of which resets the peek position first, and the helper takes both
-`flushPlaybackState` and `startPaused`.
+`flushPlaybackState` and `startPaused`. Upstream now publishes the declared MKV frame rate on the `Format` (`311e6e1c2`), so
+promoted K-25 tracks carry it too; `MatroskaHdr10PlusDv81Test` expects that instead of an unset rate.
 
 ---
 
