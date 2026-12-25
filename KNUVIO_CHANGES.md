@@ -18,9 +18,8 @@ conflict. **Upstream files that knuvio edits** are the ones to watch:
 | `PlayerRuntimeController{,Initialization,PlaybackEvents}.kt`, `DeviceLocalPlayerPreferences.kt`, `PlaybackSettings*.kt`, `PlaybackVideoSettings.kt`, `values/strings.xml` | K-24, K-25 |
 | `HevcHdr10PlusStripper.kt`, `HevcDvRpuStripper.kt`, `HardwareVideoDecoderSelector.kt`, `PlayerRuntimeControllerObservers.kt` | K-24, K-25 |
 | Tracking/ratings files (`TrackingRatings.kt`, `TraktSettingsDataStore.kt`, `MetaDetailsScreen.kt`, `NuvioNavHost.kt`, `TrackingSettings*.kt`) | K-26 |
-| `core/usenet/UsenetSidecar.kt`, `ui/screens/player/PlayerDebugStatsOverlay.kt` | [K-27](#k-27-usenet-engine-memory-and-provider-in-the-stats-hud-upstream-pr-5284) |
 | `core/di/NetworkModule.kt`, `data/repository/SimklIdResolver.kt`, `data/simkl/{AndroidSimklAuthStorage,OkHttpSimklEngine,SimklApiClient,SimklApiMetadata,SimklAuthModels,SimklAuthRepository,SimklAuthStorage,SimklSyncRepository}.kt`, `ui/screens/settings/{SimklSettingsConnectionPolicy,SimklSettingsViewModel,TrackingProviderDialogs,TrackingSettingsScreen}.kt`, `values/strings.xml`, `local.example.properties` | [K-28](#k-28-simkl-auth-v2-dual-client-support-upstream-pr-5082) |
-| `ui/components/LaunchAnimation.kt`, `ui/components/LaunchAnimationGpu.kt` | [K-30](#k-30-low-ram-startup-launch-animation-and-surface-fallback-upstream-pr-5392) |
+| `core/player/dvmkv/MatroskaExtractor.java` (early DTS scan) | [K-31](#k-31-dts-hd-in-mkv-files-with-laced-audio-upstream-pr-5442) |
 
 Upstream status: **knuvio only** = not meant for upstream; **upstream PR #N** = proposed; **in upstream since X** = the change
 can be dropped from knuvio after merging X.
@@ -32,8 +31,9 @@ Dropped because upstream now has them: K-07 built-in Usenet streaming (#4679), K
 K-13 result details (#4821), K-14 formatter templates (#4823), K-15 chapters with Play Next Episode (#4824), K-16 result
 ordering (#4926), K-18 episode calendar (#4945), K-19 same-name series (#4883), K-20 one-word series titles (#4957) and
 K-22 namesake air dates (#4991), all in 1.2.0-beta.5. K-21's archive reader is in 1.2.0-beta.5 too; only its toast stays.
-K-23 Dolby Vision RPU metadata (#5094) is in 1.2.0-beta.6, where K-24 and K-25 were rebased onto it in merge `56232ae17`. K-06 was
-never used.
+K-23 Dolby Vision RPU metadata (#5094) is in 1.2.0-beta.6, where K-24 and K-25 were rebased onto it in merge `56232ae17`.
+K-27 Usenet engine memory and provider in the stats HUD (#5284) is in 1.2.0-beta.10. K-30 low-RAM launch animation (#5392) was
+closed upstream on 2026-12-22 in favour of #5405, also in 1.2.0-beta.10; its files match upstream again. K-06 was never used.
 
 `main` followed release tags; the `f656d5452` dev merge made for `1.2.0-beta.4+k.1` is contained in `1.2.0-beta.5`, and
 `1.2.0-beta.6` merged normally on 2026-12-09 with K-24 and K-25 rebased onto #5094. `1.2.0-beta.7` (2026-12-16) contains
@@ -42,6 +42,13 @@ the merge keeps K-17's on-screen status rows in its place. `1.2.0-beta.9` merged
 `LibassRenderMode` import in `PlayerSidecarSubtitles.kt`, where both imports are kept, and the `skipClearancePx` read in
 K-17's AutoSync OSD, which now needs `.floatValue` after upstream turned that variable into a `FloatState`. None of the open
 PR entries above reached that release.
+
+`1.2.0-beta.10` merged on 2026-12-25. K-24 and K-25 conflicted with the DV 8.03 seek priming (#5422) in
+`MatroskaExtractor.java` and in the imports of `HardwareVideoDecoderSelector.kt`, and with the full-buffer rebuild in
+`scheduleDeferredPlayerReinitialize`. Both sides are kept: upstream's `analyzePendingTracksEarly` (DTS and DV primer) runs
+before the DV7 FEL and HDR10+ scans, each of which resets the peek position first, and the helper takes both
+`flushPlaybackState` and `startPaused`.
+
 ---
 
 ## K-01 Branding: icons, banner, app name, wordmarks
@@ -242,17 +249,6 @@ PR entries above reached that release.
 - **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges c0c8ffe50..<new head> ^upstream/dev`, and from
   `c00332606` for #5176) and fold them into the combined resolution instead of reverting it.
 
-## K-27 Usenet engine memory and provider in the stats HUD (upstream PR #5284)
-
-- **Why:** requested by a user on 2026-12-16, after the PR merged into `dev` after `1.2.0-beta.7` was cut.
-- **What:** [NuvioMedia/NuvioTV#5284](https://github.com/NuvioMedia/NuvioTV/pull/5284) shows the Usenet engine's memory
-  use and the active provider in the player stats HUD.
-- **Files:** `core/usenet/UsenetSidecar.kt`, `ui/screens/player/PlayerDebugStatsOverlay.kt`, new test
-  `core/usenet/UsenetEngineMemoryTest.kt`. They match upstream `dev` at merge `48b83996d`.
-- **Commits:** `acf8ef289` (cherry-pick of `54f96260e`).
-- **Remove:** drop the entry once a release includes #5284; otherwise revert `acf8ef289`.
-- **Upstream status:** merged into `dev` on 2026-12-16 (`48b83996d`), not yet in a release.
-
 ## K-28 Simkl AUTH V2 dual-client support (upstream PR #5082)
 
 - **Why:** Simkl is retiring AUTH V1 around April 2027; the PR moves new sign-ins to AUTH V2 device flow with refresh tokens while keeping existing V1 sessions valid, and adds a V1-to-V2 reconnect flow.
@@ -263,19 +259,15 @@ PR entries above reached that release.
 - **Upstream status:** upstream PR #5082 (open, head `ce53cd444`, conflicting with `dev` on 2026-12-19).
 - **Watch:** cherry-pick new PR commits when the branch is reset/rebased; add `SIMKL_V2_CLIENT_ID` to `KNUVIO_LOCAL_PROPERTIES_BASE64` (and `KNUVIO_LOCAL_DEV_PROPERTIES_BASE64` for dev builds) once the V2 app registration is ready.
 
-## K-30 Low-RAM startup launch animation and surface fallback (upstream PR #5392)
+## K-31 DTS-HD in MKV files with laced audio (upstream PR #5442)
 
-- **Why:** low-RAM Android 11 TVs (about 2 GB / 1.75 GB visible, 32-bit ARM, Mali-G52) crashed on cold start in
-  `1.2.0-beta.9` with `EGL_BAD_ALLOC (12291)` in `RenderThread` (`EglManager::swapBuffers`) when the hardware
-  `SurfaceView` launch splash allocated a second full-screen 1080p swapchain concurrently with Home.
-- **What:** [NuvioMedia/NuvioTV#5392](https://github.com/NuvioMedia/NuvioTV/pull/5392) by kernexshadow (open, head
-  `07f3d3462`, fixes #5365) uses the in-window `WindowLaunchAnimation` path when `ActivityManager.isLowRamDevice`, total
-  RAM is below 2.5 GiB, or `ActivityManager` is unavailable; commits `surface_started`/`surface_disabled` synchronously
-  on `Dispatchers.IO`, rolls back early/superseded sessions, removes the `SurfaceHolder.Callback` on release and delays
-  clearing `surface_started` by 1.5 s after disposal so teardown and Home `swapBuffers` crashes still trigger fallback.
-- **Files:** `ui/components/LaunchAnimation.kt`, `ui/components/LaunchAnimationGpu.kt`, new test
-  `ui/components/LaunchAnimationGpuTest.kt`.
-- **Commits:** `ef6218a5a` (cherry-pick of `07f3d3462`).
-- **Remove:** drop the entry once an upstream release includes #5392; otherwise revert `ef6218a5a`.
-- **Upstream status:** upstream PR #5392 (open, head `07f3d3462`).
-- **Watch:** cherry-pick new PR commits when the branch changes (`git rev-list --reverse --no-merges 07f3d3462..<new head> ^upstream/dev`).
+- **Why:** `1.2.0-beta.10` plays DTS-HD MA and DTS:X as core DTS on MKV files whose audio blocks are laced. #5422 fixed the
+  peek position of the early DTS scan, which exposed an older bug in how that scan reads the lacing size table.
+- **What:** [NuvioMedia/NuvioTV#5442](https://github.com/NuvioMedia/NuvioTV/pull/5442) by kernexshadow (closed on 2026-12-25 without
+  merging, another upstream fix is expected): searches the start of the block for the DTS sync word instead of parsing the
+  lacing, looks at one block per track, and leaves the decision to the first sample when there is no sync word.
+- **Files:** `core/player/dvmkv/MatroskaExtractor.java` (shared with K-24 and K-25), new test
+  `core/player/dvmkv/MatroskaDtsFormatTest.kt`.
+- **Commits:** `303801a45` (cherry-pick of `930eaeaa5`).
+- **Remove:** revert `303801a45` once an upstream release fixes laced DTS-HD; run `MatroskaDtsFormatTest` against that fix first.
+- **Upstream status:** upstream PR #5442 (closed, not merged); no other fix in `dev` on 2026-12-25.
