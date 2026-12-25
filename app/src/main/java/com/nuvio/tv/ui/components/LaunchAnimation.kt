@@ -1,9 +1,11 @@
 package com.nuvio.tv.ui.components
 
 import android.graphics.PixelFormat
+import android.os.Build
 import android.view.SurfaceView
 import androidx.annotation.DrawableRes
 import androidx.annotation.RawRes
+import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseInOut
@@ -84,10 +86,14 @@ internal class LaunchAnimationState(@param:RawRes val resource: Int, @param:Draw
 internal fun LaunchAnimation(state: LaunchAnimationState, fadingOut: Boolean, modifier: Modifier = Modifier) {
     val appContext = LocalContext.current.applicationContext
     val surfaceSupported by produceState<Boolean?>(null) {
-        value = withContext(Dispatchers.IO) { LaunchAnimationGpu.surfaceSupported(appContext) }
+        value = withContext(Dispatchers.Default) { LaunchAnimationGpu.surfaceSupported(appContext) }
     }
     when (surfaceSupported) {
-        true -> SurfaceLaunchAnimation(state, fadingOut, modifier)
+        true -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            SurfaceLaunchAnimation(state, fadingOut, modifier)
+        } else {
+            WindowLaunchAnimation(state, modifier)
+        }
         false -> WindowLaunchAnimation(state, modifier)
         null -> Box(
             modifier = modifier.fillMaxSize().background(colorResource(R.color.splash_background)),
@@ -102,10 +108,10 @@ internal fun LaunchAnimation(state: LaunchAnimationState, fadingOut: Boolean, mo
     }
 }
 
+@RequiresApi(Build.VERSION_CODES.Q)
 @Composable
 private fun SurfaceLaunchAnimation(state: LaunchAnimationState, fadingOut: Boolean, modifier: Modifier) {
     val context = LocalContext.current
-    val appContext = context.applicationContext
     val background = colorResource(R.color.splash_background)
     val density = LocalDensity.current
     val spinnerSize = NuvioTheme.spacing.xxxl
@@ -125,18 +131,11 @@ private fun SurfaceLaunchAnimation(state: LaunchAnimationState, fadingOut: Boole
             onFirstFrame = { surfaceShowing = true }
         )
     }
-    val sessionId = remember(player) { LaunchAnimationGpu.nextSessionId() }
-    var surfaceArmed by remember(player) { mutableStateOf(false) }
-    LaunchedEffect(player, sessionId) {
-        val armed = withContext(Dispatchers.IO) {
-            LaunchAnimationGpu.markSurfaceStarted(appContext, sessionId)
-        }
-        if (armed) surfaceArmed = true
-    }
-    DisposableEffect(player, sessionId) {
+    DisposableEffect(player) {
+        LaunchAnimationGpu.markSurfaceStarted(context.applicationContext)
         onDispose {
             player.release()
-            LaunchAnimationGpu.scheduleSurfaceFinished(appContext, sessionId)
+            LaunchAnimationGpu.markSurfaceFinished(context.applicationContext)
         }
     }
     LaunchedEffect(player, spinnerBrush) {
@@ -182,7 +181,7 @@ private fun SurfaceLaunchAnimation(state: LaunchAnimationState, fadingOut: Boole
                 modifier = Modifier.size(IconSize)
             )
         }
-        if (surfaceArmed && !surfaceFailed) {
+        if (!surfaceFailed) {
             AndroidView(
                 factory = { viewContext ->
                     SurfaceView(viewContext).apply {
@@ -190,9 +189,6 @@ private fun SurfaceLaunchAnimation(state: LaunchAnimationState, fadingOut: Boole
                         holder.setFormat(PixelFormat.TRANSLUCENT)
                         holder.addCallback(player)
                     }
-                },
-                onRelease = { view ->
-                    view.holder.removeCallback(player)
                 },
                 modifier = Modifier.fillMaxSize()
             )
@@ -287,6 +283,7 @@ private fun WindowLaunchAnimation(state: LaunchAnimationState, modifier: Modifie
     }
 }
 
+@RequiresApi(Build.VERSION_CODES.Q)
 private fun LaunchAnimationPlayer.setSpinnerBrush(brush: Brush, sizePx: Float) = when (brush) {
     is ShaderBrush -> setSpinnerPaint(brush.createShader(Size(sizePx, sizePx)), 0)
     is SolidColor -> setSpinnerPaint(null, brush.value.toArgb())
