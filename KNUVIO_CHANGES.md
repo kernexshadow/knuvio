@@ -19,7 +19,7 @@ conflict. **Upstream files that knuvio edits** are the ones to watch:
 | `HevcHdr10PlusStripper.kt`, `HevcDvRpuStripper.kt`, `HardwareVideoDecoderSelector.kt`, `PlayerRuntimeControllerObservers.kt` | K-24, K-25 |
 | Tracking/ratings files (`TrackingRatings.kt`, `TraktSettingsDataStore.kt`, `MetaDetailsScreen.kt`, `NuvioNavHost.kt`, `TrackingSettings*.kt`) | K-26 |
 | `core/di/NetworkModule.kt`, `data/repository/SimklIdResolver.kt`, `data/simkl/{AndroidSimklAuthStorage,OkHttpSimklEngine,SimklApiClient,SimklApiMetadata,SimklAuthModels,SimklAuthRepository,SimklAuthStorage,SimklSyncRepository}.kt`, `ui/screens/settings/{SimklSettingsConnectionPolicy,SimklSettingsViewModel,TrackingProviderDialogs,TrackingSettingsScreen}.kt`, `values/strings.xml`, `local.example.properties` | [K-28](#k-28-simkl-auth-v2-dual-client-support-upstream-pr-5082) |
-| `core/player/dvmkv/MatroskaExtractor.java` (early DTS scan) | [K-31](#k-31-dts-hd-in-mkv-files-with-laced-audio-upstream-pr-5442) |
+| `data/simkl/SimklRewatchMode.kt`, `values/strings.xml` (one string) | [K-32](#k-32-watched-threshold-before-a-late-credits-marker-upstream-pr-5548) |
 
 Upstream status: **knuvio only** = not meant for upstream; **upstream PR #N** = proposed; **in upstream since X** = the change
 can be dropped from knuvio after merging X.
@@ -49,6 +49,11 @@ PR entries above reached that release.
 before the DV7 FEL and HDR10+ scans, each of which resets the peek position first, and the helper takes both
 `flushPlaybackState` and `startPaused`. Upstream now publishes the declared MKV frame rate on the `Format` (`311e6e1c2`), so
 promoted K-25 tracks carry it too; `MatroskaHdr10PlusDv81Test` expects that instead of an unset rate.
+
+`1.2.0-beta.11` merged on 2026-12-31. The automatic sync had failed since 2026-12-29 because K-31 and upstream's own fix for
+laced DTS-HD (`bc88cbf17`, `7bd4f2a33`) changed the same scan in `MatroskaExtractor.java`. K-31 was reverted before the merge
+and is retired. The one conflict left was two groups of new functions at the same place, the K-24 and K-25 scans and upstream's
+`peekDtsMimeType` and `withDtsHeader`; both are kept. None of the open PR entries above reached that release.
 
 ---
 
@@ -260,15 +265,17 @@ promoted K-25 tracks carry it too; `MatroskaHdr10PlusDv81Test` expects that inst
 - **Upstream status:** upstream PR #5082 (open, head `ce53cd444`, conflicting with `dev` on 2026-12-19).
 - **Watch:** cherry-pick new PR commits when the branch is reset/rebased; add `SIMKL_V2_CLIENT_ID` to `KNUVIO_LOCAL_PROPERTIES_BASE64` (and `KNUVIO_LOCAL_DEV_PROPERTIES_BASE64` for dev builds) once the V2 app registration is ready.
 
-## K-31 DTS-HD in MKV files with laced audio (upstream PR #5442)
+## K-32 Watched threshold before a late credits marker (upstream PR #5548)
 
-- **Why:** `1.2.0-beta.10` plays DTS-HD MA and DTS:X as core DTS on MKV files whose audio blocks are laced. #5422 fixed the
-  peek position of the early DTS scan, which exposed an older bug in how that scan reads the lacing size table.
-- **What:** [NuvioMedia/NuvioTV#5442](https://github.com/NuvioMedia/NuvioTV/pull/5442) by kernexshadow (closed on 2026-12-25 without
-  merging, another upstream fix is expected): searches the start of the block for the DTS sync word instead of parsing the
-  lacing, looks at one block per track, and leaves the decision to the first sample when there is no sync word.
-- **Files:** `core/player/dvmkv/MatroskaExtractor.java` (shared with K-24 and K-25), new test
-  `core/player/dvmkv/MatroskaDtsFormatTest.kt`.
-- **Commits:** `303801a45` (cherry-pick of `930eaeaa5`).
-- **Remove:** revert `303801a45` once an upstream release fixes laced DTS-HD; run `MatroskaDtsFormatTest` against that fix first.
-- **Upstream status:** upstream PR #5442 (closed, not merged); no other fix in `dev` on 2026-12-25.
+- **Why:** an IntroDB credits marker replaced the user's "Watched threshold" on Simkl and MDBList, even when it was higher. With
+  a marker that is late for the release being played, an episode left during its credits was sent as a pause and stayed in
+  Continue Watching.
+- **What:** [NuvioMedia/NuvioTV#5548](https://github.com/NuvioMedia/NuvioTV/pull/5548) by kernexshadow (open, issue #5549): the
+  earlier of the marker and the user's threshold decides, so the marker can only finish a playback sooner. The English
+  subtitle of the setting says so; the translations keep upstream's text.
+- **Files:** `data/simkl/SimklRewatchMode.kt`, `values/strings.xml` and the tests `SimklRewatchPolicyTest`,
+  `SimklTrackingScrobblerTest` and `MdbListTrackingScrobblerTest`.
+- **Commits:** `1215760ee` (cherry-pick of `0fe4f8597`).
+- **Remove:** drop the entry once an upstream release includes #5548; otherwise revert `1215760ee`.
+- **Upstream status:** upstream PR #5548 (open, head `0fe4f8597`).
+- **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges 0fe4f8597..<new head> ^upstream/dev`).
