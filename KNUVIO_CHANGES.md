@@ -20,6 +20,7 @@ conflict. **Upstream files that knuvio edits** are the ones to watch:
 | Tracking/ratings files (`TrackingRatings.kt`, `TraktSettingsDataStore.kt`, `MetaDetailsScreen.kt`, `NuvioNavHost.kt`, `TrackingSettings*.kt`) | K-26 |
 | `core/di/NetworkModule.kt`, `data/repository/SimklIdResolver.kt`, `data/simkl/{AndroidSimklAuthStorage,OkHttpSimklEngine,SimklApiClient,SimklApiMetadata,SimklAuthModels,SimklAuthRepository,SimklAuthStorage,SimklSyncRepository}.kt`, `ui/screens/settings/{SimklSettingsConnectionPolicy,SimklSettingsViewModel,TrackingProviderDialogs,TrackingSettingsScreen}.kt`, `values/strings.xml`, `local.example.properties` | [K-28](#k-28-simkl-auth-v2-dual-client-support-upstream-pr-5082) |
 | `data/simkl/SimklRewatchMode.kt`, `values/strings.xml` (one string) | [K-32](#k-32-watched-threshold-before-a-late-credits-marker-upstream-pr-5548) |
+| `core/calendar/CalendarTargets.kt` and its tests | [K-33](#k-33-own-mdblist-lists-stay-out-of-the-calendar) |
 
 Upstream status: **knuvio only** = not meant for upstream; **upstream PR #N** = proposed; **in upstream since X** = the change
 can be dropped from knuvio after merging X.
@@ -279,3 +280,15 @@ and is retired. The one conflict left was two groups of new functions at the sam
 - **Remove:** drop the entry once an upstream release includes #5548; otherwise revert `1215760ee`.
 - **Upstream status:** upstream PR #5548 (open, head `0fe4f8597`).
 - **Watch:** cherry-pick new commits (`git rev-list --reverse --no-merges 0fe4f8597..<new head> ^upstream/dev`).
+
+## K-33 Own MDBList lists stay out of the calendar
+
+- **Why:** upstream treats every series on the user's own MDBList lists as followed. The user keeps lists there to browse, filled
+  by a script, so series they never chose to follow appeared in the episode calendar.
+- **What:** the user's own MDBList lists no longer make a series followed, like the dynamic, external and liked lists that
+  upstream already skips. The MDBList watchlist still does, and so does watching the series. The same rule decides the premiere
+  cards in Continue Watching, so those lists no longer add any there. The lists stay in the Library. There is no setting for it:
+  an own list can still feed the calendar by putting its series on the watchlist.
+- **Files:** `core/calendar/CalendarTargets.kt` (`isFollowedList`) and the tests `CalendarTargetsTest` and `CalendarPremieresTest`.
+- **Remove:** take `MDBLIST_LIST_KEY_PREFIX` out of `unfollowedMdbListPrefixes` and restore the two tests.
+- **Upstream status:** knuvio only. Upstream counts own lists on purpose (`09d266946`).

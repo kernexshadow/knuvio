@@ -5,6 +5,7 @@ import com.nuvio.tv.core.tracking.localLibraryStatusKey
 import com.nuvio.tv.data.mdblist.MDBLIST_DYNAMIC_LIST_KEY_PREFIX
 import com.nuvio.tv.data.mdblist.MDBLIST_EXTERNAL_LIST_KEY_PREFIX
 import com.nuvio.tv.data.mdblist.MDBLIST_LIKED_LIST_KEY_PREFIX
+import com.nuvio.tv.data.mdblist.MDBLIST_LIST_KEY_PREFIX
 import com.nuvio.tv.data.mediaserver.ServerItemRef
 import com.nuvio.tv.data.simkl.SimklListStatus
 import com.nuvio.tv.data.simkl.simklLibraryStatusDefinitions
@@ -106,14 +107,16 @@ internal fun videoSeriesId(videoId: String): String? {
     return videoId.substring(0, second)
 }
 
-private val readOnlyMdbListPrefixes = listOf(
+// knuvio: the user's own MDBList lists are collections to browse, so only the watchlist counts as followed.
+private val unfollowedMdbListPrefixes = listOf(
+    MDBLIST_LIST_KEY_PREFIX,
     MDBLIST_DYNAMIC_LIST_KEY_PREFIX,
     MDBLIST_EXTERNAL_LIST_KEY_PREFIX,
     MDBLIST_LIKED_LIST_KEY_PREFIX
 )
 
 internal fun LibraryEntry.isFollowedList(): Boolean =
-    listKeys.isEmpty() || listKeys.any { key -> readOnlyMdbListPrefixes.none { key.startsWith(it) } }
+    listKeys.isEmpty() || listKeys.any { key -> unfollowedMdbListPrefixes.none { key.startsWith(it) } }
 
 private val simklStatusByListKey = simklLibraryStatusDefinitions.associate { it.key to it.status }
 

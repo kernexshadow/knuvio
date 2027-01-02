@@ -29,6 +29,7 @@ class CalendarPremieresTest {
                 libraryEntry("tt-simkl-dropped", listKeys = setOf("simkl:status:dropped")),
                 libraryEntry("tt-nuvio-dropped", listKeys = setOf("local:all", "local:status:dropped")),
                 libraryEntry("tt-dynamic-list", listKeys = setOf("mdblist:dynamic:1")),
+                libraryEntry("tt-own-list", listKeys = setOf("mdblist:list:4")),
                 libraryEntry("tt-movie", type = "movie"),
                 libraryEntry("srv1:connection:item")
             ),
